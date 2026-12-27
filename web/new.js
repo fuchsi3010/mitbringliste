@@ -34,6 +34,7 @@
     wizTitle: $("wiz-title"),
     wizSlug: $("wiz-slug"),
     wizSubtitle: $("wiz-subtitle"),
+    wizNotice: $("wiz-notice"),
     copyPrevGuestsBtn: $("copy-prev-guests-btn"),
     wizGuestForm: $("wiz-guest-form"),
     wizGuestInput: $("wiz-guest-input"),
@@ -146,6 +147,7 @@
       enabled: true,
     }));
     els.wizSubtitle.value = draft.subtitle;
+    els.wizNotice.value = prev.notice || "";
     renderStep1Selection();
     renderStep2();
     renderStep3();
@@ -474,6 +476,7 @@
             title,
             slug: els.wizSlug.value.trim(),
             subtitle: els.wizSubtitle.value.trim(),
+            notice: els.wizNotice.value.trim(),
             unlisted: true,
             guests: draft.guests,
             categories: draft.categories,

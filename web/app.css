@@ -440,6 +440,60 @@ body {
   gap: var(--space-3);
 }
 
+/* Party notice / allergies banner */
+.party-notice {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--marigold);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.party-notice-title {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--heading);
+}
+
+.party-notice-body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--text);
+  white-space: pre-line;
+}
+
+.textarea {
+  height: auto;
+  min-height: 76px;
+  padding: 8px 12px;
+  resize: vertical;
+  line-height: 20px;
+}
+
+.detail-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.detail-note-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.claim-note-sub {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* Section hierarchy: Needs Attention vs Covered */
 .card-needs {
   border-color: var(--border-strong);

@@ -35,9 +35,10 @@ type Config struct {
 	SeedItems       string
 	AccessCode      string
 	AdminPassword   string
-	SessionSecret   string
-	TrustedProxies  string
-	LogFormat       string
+	SessionSecret    string
+	TrustedProxies   string
+	RateLimitEnabled bool
+	LogFormat        string
 	LogLevel        string
 	MetricsToken    string
 	BackupDir       string
@@ -87,20 +88,26 @@ func loadConfig() Config {
 		}
 	}
 
+	rateLimitEnabled := true
+	if raw := strings.ToLower(env("RATE_LIMIT_ENABLED", "true")); raw == "false" || raw == "0" || raw == "no" || raw == "off" {
+		rateLimitEnabled = false
+	}
+
 	return Config{
-		Port:            env("PORT", "8080"),
-		DBPath:          dbPath,
-		EventSlug:       env("EVENT_SLUG", ""),
-		EventTitle:      env("EVENT_TITLE", "Silvester 2026"),
-		EventSubtitle:   env("EVENT_SUBTITLE", "Fondue, Raclette & Mitbringliste"),
-		Guests:          splitCSV(env("GUESTS", "")),
-		Categories:      categories,
-		SeedItems:       env("SEED_ITEMS", ""),
-		AccessCode:      env("ACCESS_CODE", ""),
-		AdminPassword:   env("ADMIN_PASSWORD", ""),
-		SessionSecret:   env("SESSION_SECRET", ""),
-		TrustedProxies:  env("TRUSTED_PROXIES", "127.0.0.1/32,::1/128"),
-		LogFormat:       env("LOG_FORMAT", "json"),
+		Port:             env("PORT", "8080"),
+		DBPath:           dbPath,
+		EventSlug:        env("EVENT_SLUG", ""),
+		EventTitle:       env("EVENT_TITLE", "Silvester 2026"),
+		EventSubtitle:    env("EVENT_SUBTITLE", "Fondue, Raclette & Mitbringliste"),
+		Guests:           splitCSV(env("GUESTS", "")),
+		Categories:       categories,
+		SeedItems:        env("SEED_ITEMS", ""),
+		AccessCode:       env("ACCESS_CODE", ""),
+		AdminPassword:    env("ADMIN_PASSWORD", ""),
+		SessionSecret:    env("SESSION_SECRET", ""),
+		TrustedProxies:   env("TRUSTED_PROXIES", "127.0.0.1/32,::1/128"),
+		RateLimitEnabled: rateLimitEnabled,
+		LogFormat:        env("LOG_FORMAT", "json"),
 		LogLevel:        env("LOG_LEVEL", "info"),
 		MetricsToken:    env("METRICS_TOKEN", ""),
 		BackupDir:       backupDir,
@@ -129,6 +136,7 @@ type PartyStateResponse struct {
 	Slug       string   `json:"slug"`
 	Title      string   `json:"title"`
 	Subtitle   string   `json:"subtitle"`
+	Notice     string   `json:"notice"`
 	Guests     []string `json:"guests"`
 	Categories []string `json:"categories"`
 	Unlisted   bool     `json:"unlisted"`
@@ -293,6 +301,7 @@ func main() {
 			"backup_dir", cfg.BackupDir,
 			"backup_interval", cfg.BackupInterval.String(),
 			"backup_retention", cfg.BackupRetention,
+			"rate_limit_enabled", cfg.RateLimitEnabled,
 			"access_code_enabled", cfg.AccessCode != "",
 			"admin_password_enabled", cfg.AdminPassword != "",
 		)
@@ -451,12 +460,14 @@ func (s *Server) handleAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip := s.proxies.ClientIP(r)
-	if ok, retry := s.authLimiter.Allow("guest:" + ip); !ok {
-		s.metrics.IncRateLimited("auth")
-		s.logger.Warn("rate_limited", "bucket", "auth", "scope", "guest", "remote_ip", ip)
-		w.Header().Set("Retry-After", strconv.Itoa(retry))
-		http.Error(w, "Zu viele Versuche, bitte kurz warten.", http.StatusTooManyRequests)
-		return
+	if s.cfg.RateLimitEnabled {
+		if ok, retry := s.authLimiter.Allow("guest:" + ip); !ok {
+			s.metrics.IncRateLimited("auth")
+			s.logger.Warn("rate_limited", "bucket", "auth", "scope", "guest", "remote_ip", ip)
+			w.Header().Set("Retry-After", strconv.Itoa(retry))
+			http.Error(w, "Zu viele Versuche, bitte kurz warten.", http.StatusTooManyRequests)
+			return
+		}
 	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "invalid form", http.StatusBadRequest)
@@ -482,12 +493,14 @@ func (s *Server) handleAdminAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip := s.proxies.ClientIP(r)
-	if ok, retry := s.authLimiter.Allow("admin:" + ip); !ok {
-		s.metrics.IncRateLimited("auth")
-		s.logger.Warn("rate_limited", "bucket", "auth", "scope", "admin", "remote_ip", ip)
-		w.Header().Set("Retry-After", strconv.Itoa(retry))
-		http.Error(w, "Zu viele Anmeldeversuche, bitte kurz warten.", http.StatusTooManyRequests)
-		return
+	if s.cfg.RateLimitEnabled {
+		if ok, retry := s.authLimiter.Allow("admin:" + ip); !ok {
+			s.metrics.IncRateLimited("auth")
+			s.logger.Warn("rate_limited", "bucket", "auth", "scope", "admin", "remote_ip", ip)
+			w.Header().Set("Retry-After", strconv.Itoa(retry))
+			http.Error(w, "Zu viele Anmeldeversuche, bitte kurz warten.", http.StatusTooManyRequests)
+			return
+		}
 	}
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "invalid form", http.StatusBadRequest)
@@ -526,11 +539,13 @@ func (s *Server) checkGuestPageAccess(w http.ResponseWriter, r *http.Request, ti
 	}
 	if q := strings.TrimSpace(r.URL.Query().Get("code")); q != "" {
 		ip := s.proxies.ClientIP(r)
-		if ok, retry := s.authLimiter.Allow("guest:" + ip); !ok {
-			s.metrics.IncRateLimited("auth")
-			w.Header().Set("Retry-After", strconv.Itoa(retry))
-			http.Error(w, "Zu viele Versuche, bitte kurz warten.", http.StatusTooManyRequests)
-			return false
+		if s.cfg.RateLimitEnabled {
+			if ok, retry := s.authLimiter.Allow("guest:" + ip); !ok {
+				s.metrics.IncRateLimited("auth")
+				w.Header().Set("Retry-After", strconv.Itoa(retry))
+				http.Error(w, "Zu viele Versuche, bitte kurz warten.", http.StatusTooManyRequests)
+				return false
+			}
 		}
 		if subtle.ConstantTimeCompare([]byte(q), []byte(s.cfg.AccessCode)) == 1 {
 			s.setSessionCookie(w, r, "mb_code", "guest", s.cfg.AccessCode)
@@ -778,6 +793,7 @@ func (s *Server) handleCreateParty(w http.ResponseWriter, r *http.Request) {
 		Slug       string      `json:"slug"`
 		Title      string      `json:"title"`
 		Subtitle   string      `json:"subtitle"`
+		Notice     string      `json:"notice"`
 		Guests     []string    `json:"guests"`
 		Categories []string    `json:"categories"`
 		Unlisted   bool        `json:"unlisted"`
@@ -789,6 +805,7 @@ func (s *Server) handleCreateParty(w http.ResponseWriter, r *http.Request) {
 	}
 	req.Title = trimLimit(req.Title, 80)
 	req.Subtitle = trimLimit(req.Subtitle, 120)
+	req.Notice = trimLimit(req.Notice, 800)
 	req.Slug = trimLimit(req.Slug, 60)
 	if req.Title == "" {
 		writeError(w, http.StatusBadRequest, "Titel darf nicht leer sein")
@@ -825,7 +842,7 @@ func (s *Server) handleCreateParty(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	party, err := s.store.CreatePartyWithBasics(req.Slug, req.Title, req.Subtitle, guests, cats, req.Unlisted, basics)
+	party, err := s.store.CreatePartyWithBasics(req.Slug, req.Title, req.Subtitle, req.Notice, guests, cats, req.Unlisted, basics)
 	if err != nil {
 		s.logger.Error("create_party_failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "Konnte Party nicht anlegen")
@@ -867,6 +884,7 @@ func (s *Server) handleGetPartyState(w http.ResponseWriter, r *http.Request) {
 		Slug:       party.Slug,
 		Title:      party.Title,
 		Subtitle:   party.Subtitle,
+		Notice:     party.Notice,
 		Guests:     party.Guests,
 		Categories: party.Categories,
 		Unlisted:   party.Unlisted,
@@ -942,7 +960,7 @@ func (s *Server) handleCreateItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req.Name = trimLimit(req.Name, 120)
-	req.Note = trimLimit(req.Note, 200)
+	req.Note = trimLimit(req.Note, 800)
 	req.Person = trimLimit(req.Person, 60)
 	req.Category = trimLimit(req.Category, 60)
 	if req.Category == "" {
@@ -994,26 +1012,38 @@ func (s *Server) handlePatchItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Category string `json:"category"`
-		Name     string `json:"name"`
-		Note     string `json:"note"`
-		Needed   int    `json:"needed"`
+		Category string  `json:"category"`
+		Name     string  `json:"name"`
+		Note     *string `json:"note"`
+		Needed   *int    `json:"needed"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "Ungültige Anfrage")
 		return
 	}
-	if req.Needed < 1 || req.Needed > 99 {
+	if req.Needed != nil && (*req.Needed < 1 || *req.Needed > 99) {
 		writeError(w, http.StatusBadRequest, "Menge muss zwischen 1 und 99 liegen")
 		return
 	}
 	if strings.TrimSpace(req.Name) != "" {
 		req.Name = trimLimit(req.Name, 120)
-		req.Note = trimLimit(req.Note, 200)
+		note := ""
+		if req.Note != nil {
+			note = trimLimit(*req.Note, 800)
+		}
+		needed := 1
+		if req.Needed != nil {
+			needed = *req.Needed
+		}
 		req.Category = trimLimit(req.Category, 60)
-		err = s.store.UpdateItem(party.ID, id, req.Category, req.Name, req.Note, req.Needed)
+		err = s.store.UpdateItem(party.ID, id, req.Category, req.Name, note, needed)
 	} else {
-		err = s.store.UpdateItemNeeded(party.ID, id, req.Needed)
+		if req.Needed != nil {
+			err = s.store.UpdateItemNeeded(party.ID, id, *req.Needed)
+		}
+		if err == nil && req.Note != nil {
+			err = s.store.UpdateItemNote(party.ID, id, trimLimit(*req.Note, 800))
+		}
 	}
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -1174,6 +1204,7 @@ func (s *Server) handleAdminPutPartySettings(w http.ResponseWriter, r *http.Requ
 	var req struct {
 		Title      string   `json:"title"`
 		Subtitle   string   `json:"subtitle"`
+		Notice     string   `json:"notice"`
 		Guests     []string `json:"guests"`
 		Categories []string `json:"categories"`
 		Unlisted   bool     `json:"unlisted"`
@@ -1184,6 +1215,7 @@ func (s *Server) handleAdminPutPartySettings(w http.ResponseWriter, r *http.Requ
 	}
 	req.Title = trimLimit(req.Title, 80)
 	req.Subtitle = trimLimit(req.Subtitle, 120)
+	req.Notice = trimLimit(req.Notice, 800)
 	if req.Title == "" {
 		writeError(w, http.StatusBadRequest, "Titel darf nicht leer sein")
 		return
@@ -1195,7 +1227,7 @@ func (s *Server) handleAdminPutPartySettings(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	updated, err := s.store.UpdateParty(party.ID, req.Title, req.Subtitle, guests, cats, req.Unlisted)
+	updated, err := s.store.UpdateParty(party.ID, req.Title, req.Subtitle, req.Notice, guests, cats, req.Unlisted)
 	if err != nil {
 		s.logger.Error("admin_save_party_failed", "slug", party.Slug, "error", err)
 		writeError(w, http.StatusInternalServerError, "Konnte Einstellungen nicht speichern")

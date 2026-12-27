@@ -9,6 +9,7 @@
     slug: SLUG,
     title: "",
     subtitle: "",
+    notice: "",
     guests: [],
     categories: [],
     unlisted: false,
@@ -31,6 +32,7 @@
     eventForm: $("event-form"),
     cfgTitle: $("cfg-title"),
     cfgSubtitle: $("cfg-subtitle"),
+    cfgNotice: $("cfg-notice"),
     guestCount: $("guest-count"),
     guestAddForm: $("guest-add-form"),
     guestAddInput: $("guest-add-input"),
@@ -110,6 +112,7 @@
         body: JSON.stringify({
           title: next.title,
           subtitle: next.subtitle,
+          notice: next.notice || "",
           guests: next.guests,
           categories: next.categories,
           unlisted: next.unlisted,
@@ -129,6 +132,7 @@
     els.partyUrlLabel.textContent = `${window.location.origin}${PARTY_URL}`;
     els.cfgTitle.value = party.title || "";
     els.cfgSubtitle.value = party.subtitle || "";
+    els.cfgNotice.value = party.notice || "";
   }
 
   function renderGuests() {
@@ -254,6 +258,7 @@
         ...party,
         title,
         subtitle: els.cfgSubtitle.value.trim(),
+        notice: els.cfgNotice.value.trim(),
         unlisted: true,
       }, "Einstellungen gespeichert");
     });

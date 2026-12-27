@@ -305,6 +305,10 @@ func (s *Server) csrfMiddleware(next http.Handler) http.Handler {
 // writeRateLimitMiddleware limits state-changing API calls per IP.
 func (s *Server) writeRateLimitMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.cfg.RateLimitEnabled {
+			next.ServeHTTP(w, r)
+			return
+		}
 		switch r.Method {
 		case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 			// Auth endpoints use their own stricter limiter.

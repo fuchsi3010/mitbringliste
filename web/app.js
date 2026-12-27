@@ -11,6 +11,7 @@
     slug: SLUG,
     title: "Mitbringliste",
     subtitle: "",
+    notice: "",
     guests: [],
     categories: [],
     items: [],
@@ -28,6 +29,8 @@
     brandLink: $("brand-link"),
     eventTitle: $("event-title"),
     eventSubtitle: $("event-subtitle"),
+    partyNotice: $("party-notice"),
+    partyNoticeBody: $("party-notice-body"),
     liveDot: $("live-dot"),
     shareBtn: $("share-btn"),
     partyAdminLink: $("party-admin-link"),
@@ -67,7 +70,10 @@
     detailCategory: $("detail-category"),
     detailTitle: $("detail-modal-title"),
     detailMeta: $("detail-meta"),
+    detailNoteForm: $("detail-note-form"),
+    detailNoteInput: $("detail-note-input"),
     detailClaimSelf: $("detail-claim-self"),
+    detailClaimNote: $("detail-claim-note"),
     detailClaimsList: $("detail-claims-list"),
     detailGuestGrid: $("detail-guest-grid"),
     detailProxyForm: $("detail-proxy-form"),
@@ -187,6 +193,7 @@
   function openDetailModal(itemID) {
     detailItemID = itemID;
     els.detailProxyInput.value = "";
+    els.detailClaimNote.value = "";
     renderDetailModal();
     els.detailModal.hidden = false;
   }
@@ -302,6 +309,10 @@
     els.eventSubtitle.textContent = state.subtitle || "";
     els.eventSubtitle.hidden = !state.subtitle;
 
+    const notice = (state.notice || "").trim();
+    els.partyNotice.hidden = !notice;
+    els.partyNoticeBody.textContent = notice;
+
     const prev = els.itemCategory.value;
     els.itemCategory.textContent = "";
     for (const cat of state.categories) {
@@ -396,13 +407,11 @@
       }
       els.detailMeta.appendChild(tag);
     }
-    if (item.note) {
-      const note = document.createElement("span");
-      note.className = "item-note";
-      note.textContent = item.note;
-      els.detailMeta.appendChild(note);
-    }
     els.detailMeta.hidden = els.detailMeta.childNodes.length === 0;
+
+    if (document.activeElement !== els.detailNoteInput) {
+      els.detailNoteInput.value = item.note || "";
+    }
 
     const iHaveClaimed = (item.claims || []).some((c) => samePerson(c.person, currentPerson));
     els.detailClaimSelf.textContent = iHaveClaimed ? "+1 (ich)" : "Ich bring's mit";
@@ -419,10 +428,18 @@
         const li = document.createElement("li");
         li.className = "order-row";
 
+        const whoWrap = document.createElement("div");
         const mine = samePerson(claim.person, currentPerson);
         const who = document.createElement(mine ? "strong" : "span");
         who.textContent = claim.qty > 1 ? `${claim.person} (${claim.qty}×)` : claim.person;
-        li.appendChild(who);
+        whoWrap.appendChild(who);
+        if (claim.note) {
+          const cn = document.createElement("span");
+          cn.className = "claim-note-sub";
+          cn.textContent = claim.note;
+          whoWrap.appendChild(cn);
+        }
+        li.appendChild(whoWrap);
 
         const rm = document.createElement("button");
         rm.type = "button";
@@ -474,7 +491,11 @@
         txt.textContent = guest;
         btn.appendChild(txt);
 
-        btn.addEventListener("click", () => claimItemFor(item, guest));
+        btn.addEventListener("click", () => {
+          const note = els.detailClaimNote.value.trim();
+          els.detailClaimNote.value = "";
+          claimItemFor(item, guest, note);
+        });
         els.detailGuestGrid.appendChild(btn);
       }
       if (els.detailGuestGrid.childNodes.length === 0) {
@@ -490,13 +511,13 @@
     }
   }
 
-  async function claimItemFor(item, personName) {
+  async function claimItemFor(item, personName, note = "") {
     const clean = personName.trim();
     if (!clean) return;
     try {
       await api(`${API_BASE}/items/${item.id}/claims`, {
         method: "POST",
-        body: JSON.stringify({ person: clean, qty: 1 }),
+        body: JSON.stringify({ person: clean, qty: 1, note: note.trim() }),
       });
       showToast(`${item.name} für ${clean} eingetragen`);
       await refreshState();
@@ -721,9 +742,15 @@
     const sub = document.createElement("div");
     sub.className = "item-subline";
     const parts = [item.category];
-    if (item.note) parts.push(item.note);
+    if (item.note) {
+      const firstLine = item.note.split("\n")[0].trim();
+      parts.push(firstLine.length > 90 ? firstLine.slice(0, 87) + " …" : firstLine);
+    }
     if (item.claims && item.claims.length > 0) {
-      const who = item.claims.map((c) => (c.qty > 1 ? `${c.person} (${c.qty}×)` : c.person)).join(", ");
+      const who = item.claims.map((c) => {
+        const base = c.qty > 1 ? `${c.person} (${c.qty}×)` : c.person;
+        return c.note ? `${base}: ${c.note}` : base;
+      }).join(", ");
       parts.push(`schon dabei: ${who}`);
     }
     sub.textContent = parts.join(" · ");
@@ -784,13 +811,23 @@
     top.appendChild(nameEl);
 
     if (item.note) {
+      const firstLine = item.note.split("\n")[0].trim();
       const noteEl = document.createElement("span");
       noteEl.className = "item-note";
-      noteEl.textContent = `· ${item.note}`;
+      noteEl.textContent = `· ${firstLine.length > 55 ? firstLine.slice(0, 52) + " …" : firstLine}`;
       top.appendChild(noteEl);
     }
 
     mainBtn.appendChild(top);
+
+    const claimNotes = (item.claims || []).filter((c) => c.note);
+    if (claimNotes.length > 0) {
+      const sub = document.createElement("div");
+      sub.className = "item-subline";
+      sub.textContent = claimNotes.map((c) => `${c.person}: ${c.note}`).join(" · ");
+      mainBtn.appendChild(sub);
+    }
+
     li.appendChild(mainBtn);
 
     const actions = document.createElement("div");
@@ -977,11 +1014,29 @@
       if (e.target === els.detailModal) closeDetailModal();
     });
 
+    els.detailNoteForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const item = state.items.find((i) => i.id === detailItemID);
+      if (!item) return;
+      try {
+        await api(`${API_BASE}/items/${item.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ note: els.detailNoteInput.value.trim() }),
+        });
+        showToast("Kommentar gespeichert");
+        await refreshState();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
     els.detailClaimSelf.addEventListener("click", async () => {
       if (!requirePerson()) return;
       const item = state.items.find((i) => i.id === detailItemID);
       if (!item) return;
-      await claimItemFor(item, currentPerson);
+      const note = els.detailClaimNote.value.trim();
+      els.detailClaimNote.value = "";
+      await claimItemFor(item, currentPerson, note);
     });
 
     els.detailProxyForm.addEventListener("submit", async (e) => {
@@ -993,8 +1048,10 @@
       }
       const item = state.items.find((i) => i.id === detailItemID);
       if (!item) return;
+      const note = els.detailClaimNote.value.trim();
       els.detailProxyInput.value = "";
-      await claimItemFor(item, val);
+      els.detailClaimNote.value = "";
+      await claimItemFor(item, val, note);
     });
 
     els.detailNeededMinus.addEventListener("click", async () => {

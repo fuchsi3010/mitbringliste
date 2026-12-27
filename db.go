@@ -27,6 +27,7 @@ type Party struct {
 	Slug       string   `json:"slug"`
 	Title      string   `json:"title"`
 	Subtitle   string   `json:"subtitle"`
+	Notice     string   `json:"notice"`
 	Guests     []string `json:"guests"`
 	Categories []string `json:"categories"`
 	Unlisted   bool     `json:"unlisted"`
@@ -157,8 +158,8 @@ func (s *Store) RestoreFromFile(srcPath string) error {
 		`DELETE FROM parties`,
 		`DELETE FROM meta`,
 		`INSERT INTO meta (key, value) SELECT key, value FROM restore_src.meta`,
-		`INSERT INTO parties (id, slug, title, subtitle, guests_json, cats_json, unlisted, created_at)
-		 SELECT id, slug, title, subtitle, guests_json, cats_json, unlisted, created_at FROM restore_src.parties`,
+		`INSERT INTO parties (id, slug, title, subtitle, notice, guests_json, cats_json, unlisted, created_at)
+		 SELECT id, slug, title, subtitle, notice, guests_json, cats_json, unlisted, created_at FROM restore_src.parties`,
 		`INSERT INTO items (id, party_id, category, name, note, needed, is_basic, created_at)
 		 SELECT id, party_id, category, name, note, needed, is_basic, created_at FROM restore_src.items`,
 		`INSERT INTO claims (id, item_id, person, qty, note, created_at)
@@ -184,6 +185,7 @@ CREATE TABLE IF NOT EXISTS parties (
 	slug        TEXT    NOT NULL UNIQUE,
 	title       TEXT    NOT NULL,
 	subtitle    TEXT    NOT NULL DEFAULT '',
+	notice      TEXT    NOT NULL DEFAULT '',
 	guests_json TEXT    NOT NULL DEFAULT '[]',
 	cats_json   TEXT    NOT NULL DEFAULT '[]',
 	unlisted    INTEGER NOT NULL DEFAULT 0,
@@ -192,6 +194,12 @@ CREATE TABLE IF NOT EXISTS parties (
 `
 	if _, err := s.db.Exec(base); err != nil {
 		return err
+	}
+
+	if hasNotice, err := s.columnExists("parties", "notice"); err == nil && !hasNotice {
+		if _, err := s.db.Exec(`ALTER TABLE parties ADD COLUMN notice TEXT NOT NULL DEFAULT ''`); err != nil {
+			return err
+		}
 	}
 
 	// Check if a legacy single-party `items` table exists without `party_id`.
@@ -384,7 +392,7 @@ func (s *Store) BootstrapDefaultParty(cfg Config) error {
 	if slug == "" {
 		slug = slugify(cfg.EventTitle)
 	}
-	party, err := s.CreateParty(slug, cfg.EventTitle, cfg.EventSubtitle, cfg.Guests, cfg.Categories, false)
+	party, err := s.CreateParty(slug, cfg.EventTitle, cfg.EventSubtitle, "", cfg.Guests, cfg.Categories, false)
 	if err != nil {
 		return err
 	}
@@ -477,7 +485,7 @@ func (s *Store) uniqueSlug(desired string) (string, error) {
 	return fmt.Sprintf("%s-%d", base, time.Now().Unix()%10000), nil
 }
 
-func (s *Store) CreateParty(desiredSlug, title, subtitle string, guests, categories []string, unlisted bool) (Party, error) {
+func (s *Store) CreateParty(desiredSlug, title, subtitle, notice string, guests, categories []string, unlisted bool) (Party, error) {
 	if guests == nil {
 		guests = []string{}
 	}
@@ -506,8 +514,8 @@ func (s *Store) CreateParty(desiredSlug, title, subtitle string, guests, categor
 	now := time.Now().UTC().Format(time.RFC3339)
 
 	res, err := s.db.Exec(
-		`INSERT INTO parties (slug, title, subtitle, guests_json, cats_json, unlisted, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		slug, title, subtitle, string(guestsJSON), string(catsJSON), unlistedInt, now,
+		`INSERT INTO parties (slug, title, subtitle, notice, guests_json, cats_json, unlisted, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		slug, title, subtitle, notice, string(guestsJSON), string(catsJSON), unlistedInt, now,
 	)
 	if err != nil {
 		return Party{}, err
@@ -521,6 +529,7 @@ func (s *Store) CreateParty(desiredSlug, title, subtitle string, guests, categor
 		Slug:       slug,
 		Title:      title,
 		Subtitle:   subtitle,
+		Notice:     notice,
 		Guests:     guests,
 		Categories: categories,
 		Unlisted:   unlisted,
@@ -547,13 +556,14 @@ type PreviousPartyTemplate struct {
 	Slug       string      `json:"slug"`
 	Title      string      `json:"title"`
 	Subtitle   string      `json:"subtitle"`
+	Notice     string      `json:"notice"`
 	Guests     []string    `json:"guests"`
 	Categories []string    `json:"categories"`
 	Basics     []SeedBasic `json:"basics"`
 }
 
-func (s *Store) CreatePartyWithBasics(desiredSlug, title, subtitle string, guests, categories []string, unlisted bool, basics []SeedBasic) (Party, error) {
-	party, err := s.CreateParty(desiredSlug, title, subtitle, guests, categories, unlisted)
+func (s *Store) CreatePartyWithBasics(desiredSlug, title, subtitle, notice string, guests, categories []string, unlisted bool, basics []SeedBasic) (Party, error) {
+	party, err := s.CreateParty(desiredSlug, title, subtitle, notice, guests, categories, unlisted)
 	if err != nil {
 		return Party{}, err
 	}
@@ -606,7 +616,7 @@ func (s *Store) ListPreviousPartyTemplates(limit int) ([]PreviousPartyTemplate, 
 		limit = 10
 	}
 	rows, err := s.db.Query(`
-		SELECT id, slug, title, subtitle, guests_json, cats_json
+		SELECT id, slug, title, subtitle, notice, guests_json, cats_json
 		FROM parties
 		ORDER BY id DESC
 		LIMIT ?
@@ -624,14 +634,15 @@ func (s *Store) ListPreviousPartyTemplates(limit int) ([]PreviousPartyTemplate, 
 	byID := make(map[int64]int)
 	for rows.Next() {
 		var id int64
-		var slug, title, subtitle, guestsRaw, catsRaw string
-		if err := rows.Scan(&id, &slug, &title, &subtitle, &guestsRaw, &catsRaw); err != nil {
+		var slug, title, subtitle, notice, guestsRaw, catsRaw string
+		if err := rows.Scan(&id, &slug, &title, &subtitle, &notice, &guestsRaw, &catsRaw); err != nil {
 			return nil, err
 		}
 		tpl := PreviousPartyTemplate{
 			Slug:       slug,
 			Title:      title,
 			Subtitle:   subtitle,
+			Notice:     notice,
 			Guests:     []string{},
 			Categories: []string{},
 			Basics:     []SeedBasic{},
@@ -685,9 +696,9 @@ func (s *Store) GetPartyBySlug(slug string) (Party, error) {
 	var guestsRaw, catsRaw string
 	var unlistedInt int
 	err := s.db.QueryRow(`
-		SELECT id, slug, title, subtitle, guests_json, cats_json, unlisted, created_at
+		SELECT id, slug, title, subtitle, notice, guests_json, cats_json, unlisted, created_at
 		FROM parties WHERE slug = ?
-	`, slug).Scan(&p.ID, &p.Slug, &p.Title, &p.Subtitle, &guestsRaw, &catsRaw, &unlistedInt, &p.CreatedAt)
+	`, slug).Scan(&p.ID, &p.Slug, &p.Title, &p.Subtitle, &p.Notice, &guestsRaw, &catsRaw, &unlistedInt, &p.CreatedAt)
 	if err != nil {
 		return Party{}, err
 	}
@@ -702,7 +713,7 @@ func (s *Store) GetPartyBySlug(slug string) (Party, error) {
 	return p, nil
 }
 
-func (s *Store) UpdateParty(partyID int64, title, subtitle string, guests, categories []string, unlisted bool) (Party, error) {
+func (s *Store) UpdateParty(partyID int64, title, subtitle, notice string, guests, categories []string, unlisted bool) (Party, error) {
 	if guests == nil {
 		guests = []string{}
 	}
@@ -722,8 +733,8 @@ func (s *Store) UpdateParty(partyID int64, title, subtitle string, guests, categ
 		unlistedInt = 1
 	}
 	res, err := s.db.Exec(
-		`UPDATE parties SET title = ?, subtitle = ?, guests_json = ?, cats_json = ?, unlisted = ? WHERE id = ?`,
-		title, subtitle, string(guestsJSON), string(catsJSON), unlistedInt, partyID,
+		`UPDATE parties SET title = ?, subtitle = ?, notice = ?, guests_json = ?, cats_json = ?, unlisted = ? WHERE id = ?`,
+		title, subtitle, notice, string(guestsJSON), string(catsJSON), unlistedInt, partyID,
 	)
 	if err != nil {
 		return Party{}, err
@@ -739,6 +750,7 @@ func (s *Store) UpdateParty(partyID int64, title, subtitle string, guests, categ
 		Slug:       slug,
 		Title:      title,
 		Subtitle:   subtitle,
+		Notice:     notice,
 		Guests:     guests,
 		Categories: categories,
 		Unlisted:   unlisted,
@@ -1000,6 +1012,18 @@ func (s *Store) UpdateItem(partyID, itemID int64, category, name, note string, n
 		`UPDATE items SET category = ?, name = ?, note = ?, needed = ? WHERE id = ? AND party_id = ?`,
 		category, name, note, needed, itemID, partyID,
 	)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func (s *Store) UpdateItemNote(partyID, itemID int64, note string) error {
+	res, err := s.db.Exec(`UPDATE items SET note = ? WHERE id = ? AND party_id = ?`, note, itemID, partyID)
 	if err != nil {
 		return err
 	}

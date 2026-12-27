@@ -28,6 +28,7 @@ services:
       # SESSION_SECRET: "replace-with-openssl-rand-hex-32"
       # METRICS_TOKEN: "replace-with-random-token"
       # TRUSTED_PROXIES: "127.0.0.1/32,::1/128"
+      # RATE_LIMIT_ENABLED: "true"
 
 volumes:
   mitbringliste_data:

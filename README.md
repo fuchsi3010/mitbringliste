@@ -10,6 +10,8 @@ Minimal self-hosted potluck and party checklist built with Go, embedded static a
 - First-visit guest picker saved in a per-party cookie (`mb_person_<slug>`) with instant switcher
 - Single-field add dialog with default-checked **"Bringe ich mit"** checkbox (uncheck to create an open basic/need)
 - Compact list separating **"Fehlt noch"** (prominent) from **"Wird schon mitgebracht"** (quiet), with delete/edit only inside the item detail view and in-app confirmation modals
+- Prominent optional **party notice / allergy banner** (e.g. allergies, what is already on-site)
+- Multiline editable **item comments** and optional per-person **claim details** (e.g. splitting vegetables or listing specific board games)
 - Global admin at `/admin` (all parties, backups, restore) and per-party settings at `/p/<slug>/admin`
 - Live updates across all open devices via Server-Sent Events (SSE)
 - Light (Stone) and Dark (Forest) themes
@@ -82,6 +84,7 @@ docker compose up -d --build
 | `ADMIN_PASSWORD` | *(empty)* | Password protecting `/admin` and `/api/admin/*` |
 | `SESSION_SECRET` | *(random per boot)* | Secret key for signing session cookies (`openssl rand -hex 32`) |
 | `TRUSTED_PROXIES` | `127.0.0.1/32,::1/128` | CIDRs/IPs trusted for `X-Forwarded-For` / `X-Forwarded-Proto` |
+| `RATE_LIMIT_ENABLED` | `true` | Built-in per-IP rate limiting (`false` when handled by an edge proxy like Pangolin) |
 | `LOG_FORMAT` | `json` | Structured log output format (`json` or `text`) |
 | `LOG_LEVEL` | `info` | Log level (`debug`, `info`, `warn`, `error`) |
 | `METRICS_TOKEN` | *(empty)* | Optional Bearer token for remote Prometheus scrapes of `/metrics` |

@@ -45,6 +45,11 @@
         </div>
       </div>
 
+      <aside id="party-notice" class="party-notice" hidden>
+        <span class="party-notice-title">Wichtige Hinweise &amp; Allergien</span>
+        <p id="party-notice-body" class="party-notice-body"></p>
+      </aside>
+
       <div class="tabs-row">
         <div class="tabs" role="tablist" aria-label="Ansicht">
           <button id="tab-list" class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-tab="list">
@@ -172,11 +177,20 @@
 
       <div id="detail-meta" class="detail-meta"></div>
 
+      <form id="detail-note-form" class="detail-section detail-note-form">
+        <label for="detail-note-input" class="eyebrow">Kommentar / Wünsche / Details</label>
+        <textarea id="detail-note-input" class="input textarea" maxlength="800" rows="3" placeholder="z. B. Sorten, Aufteilung, Allergiehinweis …"></textarea>
+        <div class="detail-note-actions">
+          <button class="btn btn-secondary btn-sm" type="submit">Kommentar speichern</button>
+        </div>
+      </form>
+
       <div class="detail-section">
         <div class="detail-section-head">
           <span class="eyebrow">Wird mitgebracht von</span>
           <button id="detail-claim-self" class="btn btn-claim" type="button">Ich bring's mit</button>
         </div>
+        <input id="detail-claim-note" class="input" type="text" maxlength="120" placeholder="Optional: was genau bringst du mit? (z. B. Paprika & Tomaten)">
         <ul id="detail-claims-list" class="order-list"></ul>
       </div>
 
