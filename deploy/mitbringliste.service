@@ -1,0 +1,42 @@
+[Unit]
+Description=Mitbringliste party coordination app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mitbringliste
+Group=mitbringliste
+EnvironmentFile=/etc/mitbringliste/mitbringliste.env
+ExecStart=/usr/local/bin/mitbringliste
+StateDirectory=mitbringliste
+StateDirectoryMode=0750
+UMask=0027
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+# Sandboxing & hardening
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryDenyWriteExecute=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

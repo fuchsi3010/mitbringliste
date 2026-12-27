@@ -1,0 +1,60 @@
+/* Daniel Fuchs CI tokens */
+:root, [data-theme="light"] {
+  --forest: #0D291C;
+  --marigold: #F2B33D;
+  --stone: #DDE0DC;
+  --ink: #111614;
+  --bg: var(--stone);
+  --surface: #EEF0EE;
+  --surface-strong: var(--ink);
+  --text: var(--ink);
+  --text-muted: #5C6560;
+  --heading: var(--forest);
+  --accent: var(--marigold);
+  --accent-hover: #D99A22;
+  --on-accent: var(--ink);
+  --link: var(--forest);
+  --border: #B9BFBA;
+  --border-strong: var(--forest);
+  --success: #256B42;
+  --warning: var(--marigold);
+  --error: #A33A2E;
+  --info: #355F6D;
+}
+[data-theme="dark"] {
+  --bg: var(--forest);
+  --surface: #1A3D2B;
+  --surface-strong: #2F5A43;
+  --text: var(--stone);
+  --text-muted: #9AA29D;
+  --heading: var(--stone);
+  --link: var(--marigold);
+  --border: #2F5A43;
+  --border-strong: var(--stone);
+  --success: #7CC79A;
+  --error: #E8857A;
+  --info: #8DBCCB;
+  color-scheme: dark;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --font-sans: "Asap Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+.display { font-family: var(--font-sans); font-size: 56px; line-height: 56px; font-weight: 700; letter-spacing: -0.01em; }
+.h1 { font-family: var(--font-sans); font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.01em; }
+.h2 { font-family: var(--font-sans); font-size: 28px; line-height: 32px; font-weight: 600; }
+.h3 { font-family: var(--font-sans); font-size: 20px; line-height: 26px; font-weight: 600; }
+.body { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+.small { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; }

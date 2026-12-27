@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Party-Einstellungen · Mitbringliste</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap+Condensed:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a id="brand-link" class="topbar-brand" href="#">
+      <img class="brand-mark on-light" src="/assets/logo-on-light.svg" alt="" width="24" height="24">
+      <img class="brand-mark on-dark" src="/assets/logo-on-dark.svg" alt="" width="24" height="24">
+      <span>Mitbringliste</span>
+    </a>
+    <div class="topbar-actions">
+      <a id="back-party-top" class="topbar-btn" href="/">← Party</a>
+      <a class="topbar-btn" href="/admin">Admin</a>
+      <button id="theme-toggle" class="topbar-btn topbar-icon-btn" type="button" aria-label="Farbschema wechseln" title="Farbschema wechseln">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <form id="logout-form" method="post" action="/admin/logout" hidden>
+        <button class="topbar-btn" type="submit">Abmelden</button>
+      </form>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <main class="container">
+      <div class="page-head">
+        <div class="page-title-group">
+          <h1 id="page-heading" class="page-title">Party-Einstellungen</h1>
+          <p id="party-url-label" class="page-subtitle"></p>
+        </div>
+        <div class="page-head-actions">
+          <button id="copy-link-btn" class="btn btn-secondary" type="button">Link kopieren</button>
+          <a id="back-party-btn" class="btn btn-primary" href="/">Zur Party</a>
+        </div>
+      </div>
+
+      <div id="no-pw-notice" class="notice-bar" hidden>
+        <span>Hinweis: <strong>ADMIN_PASSWORD</strong> ist nicht gesetzt – diese Seite ist ohne Passwort erreichbar.</span>
+        <span class="tag tag-info">Offen</span>
+      </div>
+
+      <article class="card card-pad stack">
+        <h2 class="card-title">Event</h2>
+        <form id="event-form" class="form-grid">
+          <div class="field">
+            <label for="cfg-title">Titel</label>
+            <input id="cfg-title" class="input" type="text" maxlength="80" required>
+          </div>
+          <div class="field">
+            <label for="cfg-subtitle">Untertitel</label>
+            <input id="cfg-subtitle" class="input" type="text" maxlength="120" placeholder="z. B. Fondue, Raclette & Mitbringliste">
+          </div>
+          <div class="field is-full form-actions">
+            <button class="btn btn-primary" type="submit">Speichern</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card card-pad stack">
+        <div class="card-title-row">
+          <h2 class="card-title">Gästeliste</h2>
+          <span id="guest-count" class="card-meta">0 Personen</span>
+        </div>
+        <p class="page-subtitle">Erscheint Gästen beim Öffnen als 1-Tap-Auswahl. Mehrere Namen einfach per Komma trennen.</p>
+        <form id="guest-add-form" class="inline-add">
+          <input id="guest-add-input" class="input" type="text" maxlength="200" placeholder="z. B. Lukas, Mia, Tom">
+          <button class="btn btn-secondary" type="submit">Hinzufügen</button>
+        </form>
+        <div id="guests-list" class="pill-list"></div>
+      </article>
+
+      <article class="card card-pad stack">
+        <div class="card-title-row">
+          <h2 class="card-title">Kategorien</h2>
+          <span id="cat-count" class="card-meta">0 Kategorien</span>
+        </div>
+        <form id="cat-add-form" class="inline-add">
+          <input id="cat-add-input" class="input" type="text" maxlength="60" placeholder="Neue Kategorie">
+          <button class="btn btn-secondary" type="submit">Hinzufügen</button>
+        </form>
+        <ul id="cats-list" class="order-list"></ul>
+      </article>
+
+      <article class="card card-pad stack">
+        <div class="card-title-row">
+          <h2 class="card-title">Gefahrenbereich</h2>
+        </div>
+        <div class="ops-meta-row">
+          <span class="page-subtitle">Löscht diese Party inkl. aller Einträge und Zuordnungen unwiderruflich.</span>
+          <button id="delete-party-btn" class="btn btn-danger btn-sm" type="button">Party löschen</button>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img class="brand-mark is-lg on-light" src="/assets/logo-on-light.svg" alt="" width="32" height="32">
+        <img class="brand-mark is-lg on-dark" src="/assets/logo-on-dark.svg" alt="" width="32" height="32">
+        <span>Mitbringliste</span>
+      </div>
+      <div class="footer-links">
+        <a id="footer-party-link" class="footer-link" href="#">Zur Party</a>
+        <a class="footer-link" href="/admin">Alle Partys &amp; Backups</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/dialog.js" defer></script>
+  <script src="/party-admin.js" defer></script>
+</body>
+</html>

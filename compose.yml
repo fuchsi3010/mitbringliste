@@ -1,0 +1,33 @@
+services:
+  mitbringliste:
+    build: .
+    container_name: mitbringliste
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+    volumes:
+      - mitbringliste_data:/data
+    environment:
+      TZ: Europe/Vienna
+      EVENT_TITLE: "Silvester 2026"
+      EVENT_SUBTITLE: "Fondue, Raclette & Mitbringliste"
+      GUESTS: "Alex,Lisa,Max,Anna"
+      CATEGORIES: "Geräte & Basics,Raclette,Fondue,Beilagen & Saucen,Getränke,Nachtisch"
+      SEED_ITEMS: >-
+        Geräte & Basics|Raclette-Grill|2|mit Pfännchen;
+        Geräte & Basics|Fondue-Topf + Brenner|1|inkl. Brennpaste;
+        Geräte & Basics|Mehrfachsteckdose|2;
+        Beilagen & Saucen|Baguette|3;
+        Beilagen & Saucen|Kartoffeln|1|vorgekocht
+      LOG_FORMAT: "json"
+      LOG_LEVEL: "info"
+      BACKUP_INTERVAL: "6h"
+      BACKUP_RETENTION: "14"
+      # ACCESS_CODE: "silvester2026"
+      # ADMIN_PASSWORD: "change-me"
+      # SESSION_SECRET: "replace-with-openssl-rand-hex-32"
+      # METRICS_TOKEN: "replace-with-random-token"
+      # TRUSTED_PROXIES: "127.0.0.1/32,::1/128"
+
+volumes:
+  mitbringliste_data:

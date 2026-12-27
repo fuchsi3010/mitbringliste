@@ -1,0 +1,9 @@
+data/
+dist/
+.env
+*.env
+!deploy/*.env.example
+*.db
+*.db-shm
+*.db-wal
+mitbringliste

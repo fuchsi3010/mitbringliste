@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Mitbringliste</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap+Condensed:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-brand" href="/admin">
+      <img class="brand-mark on-light" src="/assets/logo-on-light.svg" alt="" width="24" height="24">
+      <img class="brand-mark on-dark" src="/assets/logo-on-dark.svg" alt="" width="24" height="24">
+      <span>Mitbringliste</span>
+    </a>
+    <div class="topbar-actions">
+      <button id="theme-toggle" class="topbar-btn topbar-icon-btn" type="button" aria-label="Farbschema wechseln" title="Farbschema wechseln">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <form id="logout-form" method="post" action="/admin/logout" hidden>
+        <button class="topbar-btn" type="submit">Abmelden</button>
+      </form>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <main class="container">
+      <div class="page-head">
+        <div class="page-title-group">
+          <h1 class="page-title">Admin</h1>
+          <p class="page-subtitle">Partys verwalten, Backups erstellen und Betrieb überwachen.</p>
+        </div>
+        <div class="page-head-actions">
+          <a class="btn btn-primary" href="/new">+ Neue Party</a>
+        </div>
+      </div>
+
+      <div id="no-pw-notice" class="notice-bar" hidden>
+        <span>Hinweis: <strong>ADMIN_PASSWORD</strong> ist nicht gesetzt – diese Seite ist ohne Passwort erreichbar.</span>
+        <span class="tag tag-info">Offen</span>
+      </div>
+
+      <article class="card card-pad stack">
+        <div class="card-title-row">
+          <h2 class="card-title">Alle Partys</h2>
+          <span id="parties-count" class="card-meta">0 Partys</span>
+        </div>
+        <ul id="parties-list" class="order-list"></ul>
+      </article>
+
+      <article class="card card-pad stack">
+        <div class="card-title-row">
+          <h2 class="card-title">Backups &amp; Betrieb</h2>
+          <span id="backups-count" class="card-meta">0 Backups</span>
+        </div>
+        <div class="ops-meta-row">
+          <div id="ops-badges" class="ops-badges"></div>
+          <button id="backup-now-btn" class="btn btn-secondary btn-sm" type="button">Backup jetzt erstellen</button>
+        </div>
+        <ul id="backups-list" class="order-list"></ul>
+      </article>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img class="brand-mark is-lg on-light" src="/assets/logo-on-light.svg" alt="" width="32" height="32">
+        <img class="brand-mark is-lg on-dark" src="/assets/logo-on-dark.svg" alt="" width="32" height="32">
+        <span>Mitbringliste</span>
+      </div>
+      <div class="footer-links">
+        <a class="footer-link" href="/readyz" target="_blank" rel="noopener">Readiness</a>
+        <a class="footer-link" href="/metrics" target="_blank" rel="noopener">Metrics</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/dialog.js" defer></script>
+  <script src="/admin.js" defer></script>
+</body>
+</html>

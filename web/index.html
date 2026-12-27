@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mitbringliste</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap+Condensed:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a id="brand-link" class="topbar-brand" href="#">
+      <img class="brand-mark on-light" src="/assets/logo-on-light.svg" alt="" width="24" height="24">
+      <img class="brand-mark on-dark" src="/assets/logo-on-dark.svg" alt="" width="24" height="24">
+      <span>Mitbringliste</span>
+    </a>
+    <div class="topbar-actions">
+      <span id="live-dot" class="live-dot" title="Live verbunden"></span>
+      <button id="switch-person-header" class="topbar-btn" type="button" title="Aktive Person wechseln">Wer bist du?</button>
+      <button id="share-btn" class="topbar-btn topbar-icon-btn" type="button" aria-label="Link kopieren" title="Party-Link kopieren">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      </button>
+      <button id="theme-toggle" class="topbar-btn topbar-icon-btn" type="button" aria-label="Farbschema wechseln" title="Farbschema wechseln">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a id="party-admin-link" class="topbar-btn topbar-icon-btn" href="/admin" aria-label="Einstellungen" title="Party-Einstellungen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <main class="container">
+      <div class="page-head">
+        <div class="page-title-group">
+          <h1 id="event-title" class="page-title">Silvesterparty</h1>
+          <p id="event-subtitle" class="page-subtitle"></p>
+        </div>
+        <div class="page-head-actions">
+          <button id="open-add-btn" class="btn btn-primary" type="button">+ Eintragen</button>
+        </div>
+      </div>
+
+      <div class="tabs-row">
+        <div class="tabs" role="tablist" aria-label="Ansicht">
+          <button id="tab-list" class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-tab="list">
+            Liste <span id="open-count" class="tab-count">0</span>
+          </button>
+          <button id="tab-guests" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="guests">
+            Gäste <span id="guests-count" class="tab-count is-muted">0</span>
+          </button>
+        </div>
+
+        <div id="list-subfilters" class="subfilters" role="group" aria-label="Filter">
+          <button class="filter-pill is-active" type="button" data-filter="all">Alle</button>
+          <button class="filter-pill" type="button" data-filter="open">Fehlt noch</button>
+          <button class="filter-pill" type="button" data-filter="mine">Meine</button>
+        </div>
+      </div>
+
+      <section id="view-list" class="stack" aria-live="polite"></section>
+      <section id="view-guests" class="stack" aria-live="polite" hidden></section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img class="brand-mark is-lg on-light" src="/assets/logo-on-light.svg" alt="" width="32" height="32">
+        <img class="brand-mark is-lg on-dark" src="/assets/logo-on-dark.svg" alt="" width="32" height="32">
+        <span>Mitbringliste</span>
+      </div>
+      <div class="footer-links">
+        <a id="footer-admin-link" class="footer-link" href="/admin">Party-Einstellungen</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal: Add item or needed basic -->
+  <div id="add-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Neuer Eintrag</span>
+          <h2 id="add-modal-title" class="modal-title">Eintrag hinzufügen</h2>
+        </div>
+        <button id="add-modal-close" class="icon-btn" type="button" aria-label="Schließen">×</button>
+      </div>
+
+      <form id="add-form" class="form-grid">
+        <div class="field is-full">
+          <label for="item-name">Was?</label>
+          <input id="item-name" class="input" type="text" maxlength="120" required placeholder="z. B. Raclette-Käse (500 g), Baguette, Sekt …">
+        </div>
+
+        <div class="field">
+          <label for="item-category">Kategorie</label>
+          <select id="item-category" class="input"></select>
+        </div>
+
+        <div class="field" id="field-for">
+          <label for="item-for">Für wen?</label>
+          <select id="item-for" class="input"></select>
+        </div>
+
+        <div class="field" id="field-needed" hidden>
+          <label for="item-needed">Benötigte Anzahl</label>
+          <input id="item-needed" class="input" type="number" min="1" max="99" value="1">
+        </div>
+
+        <div class="field is-full" id="field-for-custom" hidden>
+          <label for="item-for-custom">Name der Person</label>
+          <input id="item-for-custom" class="input" type="text" maxlength="60" placeholder="Name eingeben">
+        </div>
+
+        <div class="field is-full">
+          <label class="checkbox-row" for="item-bring-check">
+            <input id="item-bring-check" class="checkbox-input" type="checkbox" checked>
+            <span class="checkbox-text">
+              <strong>Bringe ich mit</strong>
+              <span id="item-bring-hint" class="muted">Abwählen, um es als offenen Bedarf anzulegen</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="field is-full form-actions">
+          <button id="add-cancel" class="btn btn-ghost" type="button">Abbrechen</button>
+          <button id="add-submit" class="btn btn-primary" type="submit">Hinzufügen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Who are you? (saved in cookie) -->
+  <div id="person-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="person-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Willkommen</span>
+          <h2 id="person-modal-title" class="modal-title">Wer bist du?</h2>
+        </div>
+        <button id="person-modal-close" class="icon-btn" type="button" aria-label="Schließen" hidden>×</button>
+      </div>
+      <p class="modal-desc">Deine Auswahl wird im Browser gespeichert – du kannst oben jederzeit wechseln.</p>
+
+      <div id="modal-guest-grid" class="modal-guest-grid" hidden></div>
+
+      <form id="modal-custom-form" class="modal-custom-form">
+        <label for="modal-custom-input" id="modal-custom-label">Oder eigenen Namen eingeben</label>
+        <div class="modal-custom-row">
+          <input id="modal-custom-input" class="input" type="text" maxlength="60" placeholder="Dein Name" autocomplete="given-name">
+          <button class="btn btn-primary" type="submit">Weiter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Item detail view (manage claims, assign for others, delete) -->
+  <div id="detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span id="detail-category" class="eyebrow">Kategorie</span>
+          <h2 id="detail-modal-title" class="modal-title">Details</h2>
+        </div>
+        <button id="detail-modal-close" class="icon-btn" type="button" aria-label="Schließen">×</button>
+      </div>
+
+      <div id="detail-meta" class="detail-meta"></div>
+
+      <div class="detail-section">
+        <div class="detail-section-head">
+          <span class="eyebrow">Wird mitgebracht von</span>
+          <button id="detail-claim-self" class="btn btn-claim" type="button">Ich bring's mit</button>
+        </div>
+        <ul id="detail-claims-list" class="order-list"></ul>
+      </div>
+
+      <div class="detail-section">
+        <span class="eyebrow">Für jemand anderen eintragen</span>
+        <div id="detail-guest-grid" class="modal-guest-grid" hidden></div>
+        <form id="detail-proxy-form" class="modal-custom-row">
+          <input id="detail-proxy-input" class="input" type="text" maxlength="60" placeholder="Name der Person">
+          <button class="btn btn-secondary" type="submit">Eintragen</button>
+        </form>
+      </div>
+
+      <div id="detail-needed-section" class="detail-section detail-needed-row" hidden>
+        <span class="eyebrow">Benötigte Anzahl</span>
+        <div class="qty-stepper">
+          <button id="detail-needed-minus" class="icon-btn" type="button" aria-label="Anzahl verringern">−</button>
+          <span id="detail-needed-val" class="qty-val">1</span>
+          <button id="detail-needed-plus" class="icon-btn" type="button" aria-label="Anzahl erhöhen">+</button>
+        </div>
+      </div>
+
+      <div class="detail-danger">
+        <button id="detail-delete-btn" class="btn btn-danger btn-sm" type="button">Eintrag löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/dialog.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
