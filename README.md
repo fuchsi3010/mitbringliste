@@ -8,7 +8,7 @@ Minimal self-hosted potluck and party checklist built with Go, embedded static a
 
 ### Desktop (Light & Dark)
 
-| Light (Stone) | Dark (Forest) |
+| Light | Dark |
 | --- | --- |
 | ![Desktop Light](docs/screenshots/desktop-light.png) | ![Desktop Dark](docs/screenshots/desktop-dark.png) |
 
@@ -28,7 +28,7 @@ Minimal self-hosted potluck and party checklist built with Go, embedded static a
 - Multiline editable **item comments** and optional per-person **claim details** (e.g. splitting vegetables or listing specific board games)
 - Global admin at `/admin` (all parties, backups, restore) and per-party settings at `/p/<slug>/admin`
 - Live updates across all open devices via Server-Sent Events (SSE)
-- Light (Stone) and Dark (Forest) themes
+- Light (Stone) and Dark (Charcoal) themes with zero-flash persistence
 
 ## Security
 
