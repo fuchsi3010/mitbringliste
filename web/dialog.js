@@ -65,7 +65,7 @@ window.mbConfirm = function mbConfirm({
     backdrop.appendChild(card);
 
     function finish(result) {
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
       backdrop.remove();
       resolve(result);
     }

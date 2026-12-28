@@ -148,7 +148,11 @@ func (bm *BackupManager) Create(tag string) (BackupInfo, error) {
 	}
 
 	bm.metrics.RecordBackup(true, st.Size())
-	bm.pruneLocked()
+	// Restore takes a pre-restore backup before reading its source; pruning
+	// here could delete that very source. The next regular backup prunes.
+	if tag != "pre-restore" {
+		bm.pruneLocked()
+	}
 
 	return BackupInfo{
 		Name:      name,
