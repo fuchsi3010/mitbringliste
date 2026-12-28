@@ -22,16 +22,16 @@
   --info: #355F6D;
 }
 [data-theme="dark"] {
-  --bg: var(--forest);
-  --surface: #1A3D2B;
-  --surface-strong: #2F5A43;
-  --text: var(--stone);
-  --text-muted: #9AA29D;
-  --heading: var(--stone);
+  --bg: #111413;
+  --surface: #1A1F1D;
+  --surface-strong: #262D2A;
+  --text: #E6E9E6;
+  --text-muted: #9AA29E;
+  --heading: #F3F5F3;
   --link: var(--marigold);
-  --border: #2F5A43;
-  --border-strong: var(--stone);
-  --success: #7CC79A;
+  --border: #2C3330;
+  --border-strong: #5E6863;
+  --success: #58B97F;
   --error: #E8857A;
   --info: #8DBCCB;
   color-scheme: dark;

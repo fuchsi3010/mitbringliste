@@ -82,15 +82,13 @@ body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--text-muted);
-  opacity: 0.45;
+  background: var(--success);
   margin-right: var(--space-1);
   flex-shrink: 0;
 }
 
 .live-dot.is-offline {
   background: var(--error);
-  opacity: 1;
 }
 
 .topbar-btn {
@@ -281,12 +279,12 @@ body {
 
 .btn-claim {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 11px;
   font-size: 13px;
   font-weight: 600;
-  background: transparent;
-  color: var(--heading);
-  border: 1px solid var(--border);
+  background: rgba(13, 41, 28, 0.04);
+  color: var(--forest);
+  border: 1px solid rgba(13, 41, 28, 0.28);
 }
 
 .btn-claim:hover {
@@ -295,9 +293,15 @@ body {
   color: var(--stone);
 }
 
+:root[data-theme="dark"] .btn-claim {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--stone);
+  border-color: rgba(221, 224, 220, 0.3);
+}
+
 :root[data-theme="dark"] .btn-claim:hover {
-  background: var(--stone);
-  border-color: var(--stone);
+  background: var(--marigold);
+  border-color: var(--marigold);
   color: var(--ink);
 }
 
@@ -338,7 +342,7 @@ body {
 
 .tab-btn.is-active {
   color: var(--heading);
-  border-bottom-color: var(--heading);
+  border-bottom-color: var(--accent);
 }
 
 .tab-meta {
@@ -387,15 +391,20 @@ body {
   gap: var(--space-3);
 }
 
-/* Party notice / allergies banner (monochrome surface, hairline border) */
+/* Party notice / allergies banner (soft warm tint, no heavy stripe) */
 .party-notice {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(242, 179, 61, 0.14);
+  border: 1px solid rgba(217, 154, 34, 0.4);
   border-radius: var(--radius-sm);
-  padding: 9px 12px;
+  padding: 9px 13px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+:root[data-theme="dark"] .party-notice {
+  background: rgba(242, 179, 61, 0.1);
+  border-color: rgba(242, 179, 61, 0.32);
 }
 
 .party-notice-title {
@@ -404,7 +413,11 @@ body {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: #825400;
+}
+
+:root[data-theme="dark"] .party-notice-title {
+  color: var(--marigold);
 }
 
 .party-notice-body {
@@ -440,36 +453,64 @@ body {
   color: var(--text-muted);
 }
 
-/* Section hierarchy: quiet, flat, clean */
+/* Section hierarchy: crisp open card vs. calm covered card (2-color CI balance) */
 .card-needs {
+  background: #F6F7F5;
   border-color: var(--border);
 }
 
+:root[data-theme="dark"] .card-needs {
+  background: #1F2522;
+}
+
 .card-needs .card-head {
-  background: transparent;
+  background: rgba(13, 41, 28, 0.045);
   border-bottom: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .card-needs .card-head {
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .card-needs .card-title {
   color: var(--heading);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   font-size: 12px;
 }
 
 .card-needs .card-meta {
-  color: var(--text-muted);
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(242, 179, 61, 0.28);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+:root[data-theme="dark"] .card-needs .card-meta {
+  background: rgba(242, 179, 61, 0.2);
+  color: var(--marigold);
 }
 
 .qty-pill {
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: #7A4E00;
+  background: rgba(242, 179, 61, 0.2);
   padding: 0 6px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(217, 154, 34, 0.38);
+}
+
+:root[data-theme="dark"] .qty-pill {
+  color: var(--marigold);
+  background: rgba(242, 179, 61, 0.14);
+  border-color: rgba(242, 179, 61, 0.34);
 }
 
 .section-divider {
@@ -492,16 +533,20 @@ body {
   gap: 8px;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
+  border: 1px solid rgba(37, 107, 66, 0.35);
+  background: rgba(37, 107, 66, 0.1);
+  color: var(--success);
   font-size: 14px;
   font-weight: 600;
 }
 
 .card-covered {
-  background: transparent;
+  background: rgba(238, 240, 238, 0.52);
   border: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .card-covered {
+  background: rgba(26, 31, 29, 0.55);
 }
 
 .cat-subhead {
@@ -511,9 +556,13 @@ body {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--text-muted);
-  background: var(--surface);
+  color: var(--heading);
+  background: rgba(13, 41, 28, 0.04);
   border-bottom: 1px solid var(--border);
+}
+
+:root[data-theme="dark"] .cat-subhead {
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .item-list + .cat-subhead {
@@ -592,9 +641,9 @@ body {
 }
 
 .item-check {
-  color: var(--text-muted);
-  font-weight: 600;
-  font-size: 13px;
+  color: var(--success);
+  font-weight: 700;
+  font-size: 14px;
   flex-shrink: 0;
 }
 
@@ -899,8 +948,8 @@ body {
 }
 
 .has-items .chip-dot {
-  background: var(--heading);
-  border-color: var(--heading);
+  background: var(--success);
+  border-color: var(--success);
 }
 
 .empty-state {
@@ -1032,7 +1081,7 @@ select.input {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(13, 41, 28, 0.72);
+  background: rgba(11, 15, 13, 0.68);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1348,8 +1397,8 @@ select.input {
 
 :root[data-theme="dark"] .preset-card.is-selected {
   border-color: var(--marigold);
-  background: #1A3D2B;
-  color: var(--stone);
+  background: var(--surface-strong);
+  color: var(--heading);
 }
 
 .preset-title {
@@ -1461,7 +1510,7 @@ select.input {
   left: 50%;
   bottom: var(--space-6);
   transform: translateX(-50%);
-  background: var(--forest);
+  background: var(--ink);
   color: var(--stone);
   border: 1.5px solid var(--marigold);
   border-radius: var(--radius-sm);
@@ -1470,6 +1519,11 @@ select.input {
   font-size: 15px;
   z-index: 80;
   max-width: calc(100vw - 32px);
+}
+
+:root[data-theme="dark"] .toast {
+  background: var(--surface-strong);
+  color: var(--heading);
 }
 
 .toast.is-error {

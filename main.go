@@ -231,6 +231,7 @@ func main() {
 	fileServer := http.FileServer(http.FS(subWeb))
 	mux.Handle("GET /assets/", fileServer)
 	mux.Handle("GET /app.css", fileServer)
+	mux.Handle("GET /theme.js", fileServer)
 	mux.Handle("GET /dialog.js", fileServer)
 	mux.Handle("GET /app.js", fileServer)
 	mux.Handle("GET /new.js", fileServer)
@@ -646,6 +647,7 @@ func (s *Server) serveNotFound(w http.ResponseWriter) {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap+Condensed:wght@400;600;700&display=swap">
+<script src="/theme.js"></script>
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/app.css">
 </head>
@@ -679,6 +681,7 @@ func (s *Server) serveGate(w http.ResponseWriter, title, action, fieldName, plac
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap+Condensed:wght@400;600;700&display=swap">
+<script src="/theme.js"></script>
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/app.css">
 </head>
