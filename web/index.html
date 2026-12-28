@@ -53,17 +53,14 @@
       <div class="tabs-row">
         <div class="tabs" role="tablist" aria-label="Ansicht">
           <button id="tab-list" class="tab-btn is-active" type="button" role="tab" aria-selected="true" data-tab="list">
-            Liste <span id="open-count" class="tab-count">0</span>
+            Liste
+          </button>
+          <button id="tab-mine" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="mine">
+            Meine
           </button>
           <button id="tab-guests" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="guests">
-            Gäste <span id="guests-count" class="tab-count is-muted">0</span>
+            Gäste <span id="guests-count" class="tab-meta">0</span>
           </button>
-        </div>
-
-        <div id="list-subfilters" class="subfilters" role="group" aria-label="Filter">
-          <button class="filter-pill is-active" type="button" data-filter="all">Alle</button>
-          <button class="filter-pill" type="button" data-filter="open">Fehlt noch</button>
-          <button class="filter-pill" type="button" data-filter="mine">Meine</button>
         </div>
       </div>
 

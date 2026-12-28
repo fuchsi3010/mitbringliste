@@ -18,8 +18,7 @@
   };
   let currentPerson = "";
   let initialLoadDone = false;
-  let activeTab = "list"; // "list" | "guests"
-  let activeFilter = "all"; // "all" | "open" | "mine"
+  let activeTab = "list"; // "list" | "mine" | "guests"
   let detailItemID = null;
   let toastTimer = null;
 
@@ -38,9 +37,7 @@
     themeToggle: $("theme-toggle"),
     switchPersonHeader: $("switch-person-header"),
     openAddBtn: $("open-add-btn"),
-    openCount: $("open-count"),
     guestsCount: $("guests-count"),
-    listSubfilters: $("list-subfilters"),
     viewList: $("view-list"),
     viewGuests: $("view-guests"),
     addModal: $("add-modal"),
@@ -327,15 +324,7 @@
   }
 
   function renderStats() {
-    const basics = state.items.filter((i) => i.is_basic);
-    let openBasics = 0;
-    for (const b of basics) {
-      if (claimedQty(b) < b.needed) openBasics++;
-    }
     const people = allPeopleOrdered();
-
-    els.openCount.textContent = String(openBasics);
-    els.openCount.classList.toggle("is-muted", openBasics === 0);
     els.guestsCount.textContent = String(people.length);
   }
 
@@ -586,8 +575,8 @@
     const openItems = state.items.filter((it) => isItemOpen(it));
     const coveredItems = state.items.filter((it) => !isItemOpen(it));
 
-    // "Mine" filter shows only items claimed by currentPerson, grouped compactly.
-    if (activeFilter === "mine") {
+    // "Mine" tab shows only items claimed by currentPerson.
+    if (activeTab === "mine") {
       if (!currentPerson) {
         const empty = document.createElement("div");
         empty.className = "card empty-state";
@@ -605,11 +594,11 @@
         els.viewList.appendChild(empty);
         return;
       }
-      renderCoveredByCategory(mine);
+      renderCoveredList(mine);
       return;
     }
 
-    // 1) Prominent "Noch gesucht" block at the very top (needs user attention).
+    // 1) Clean "Fehlt noch" card at the top.
     if (openItems.length > 0) {
       const card = document.createElement("article");
       card.className = "card card-needs";
@@ -634,12 +623,6 @@
       }
       card.appendChild(ul);
       els.viewList.appendChild(card);
-    } else if (activeFilter === "open") {
-      const done = document.createElement("div");
-      done.className = "all-covered-bar";
-      done.textContent = "✓ Alles Wichtige ist bereits abgedeckt.";
-      els.viewList.appendChild(done);
-      return;
     } else if (state.items.some((i) => i.is_basic)) {
       const done = document.createElement("div");
       done.className = "all-covered-bar";
@@ -647,9 +630,7 @@
       els.viewList.appendChild(done);
     }
 
-    if (activeFilter === "open") return;
-
-    // 2) Quiet, compact "Wird schon mitgebracht" section grouped by category.
+    // 2) Single quiet, flat "Wird schon mitgebracht" card below.
     if (coveredItems.length > 0) {
       const div = document.createElement("div");
       div.className = "section-divider";
@@ -657,11 +638,11 @@
       lbl.textContent = "Wird schon mitgebracht";
       div.appendChild(lbl);
       const cnt = document.createElement("span");
-      cnt.textContent = `${coveredItems.length} ${coveredItems.length === 1 ? "Punkt" : "Punkte"}`;
+      cnt.textContent = `${coveredItems.length}`;
       div.appendChild(cnt);
       els.viewList.appendChild(div);
 
-      renderCoveredByCategory(coveredItems);
+      renderCoveredList(coveredItems);
     } else if (openItems.length === 0) {
       const empty = document.createElement("div");
       empty.className = "card empty-state";
@@ -670,7 +651,7 @@
     }
   }
 
-  function renderCoveredByCategory(list) {
+  function renderCoveredList(list) {
     const groups = new Map();
     for (const cat of state.categories) {
       groups.set(cat, []);
@@ -682,25 +663,16 @@
       groups.get(item.category).push(item);
     }
 
+    const card = document.createElement("article");
+    card.className = "card card-covered";
+
     for (const [cat, items] of groups.entries()) {
       if (items.length === 0) continue;
 
-      const card = document.createElement("article");
-      card.className = "card card-covered";
-
-      const head = document.createElement("div");
-      head.className = "card-head";
-
-      const h2 = document.createElement("h2");
-      h2.className = "card-title";
-      h2.textContent = cat;
-      head.appendChild(h2);
-
-      const meta = document.createElement("span");
-      meta.className = "card-meta";
-      meta.textContent = String(items.length);
-      head.appendChild(meta);
-      card.appendChild(head);
+      const sub = document.createElement("div");
+      sub.className = "cat-subhead";
+      sub.textContent = cat;
+      card.appendChild(sub);
 
       const ul = document.createElement("ul");
       ul.className = "item-list";
@@ -708,8 +680,9 @@
         ul.appendChild(renderCoveredRow(item));
       }
       card.appendChild(ul);
-      els.viewList.appendChild(card);
     }
+
+    els.viewList.appendChild(card);
   }
 
   function renderOpenRow(item) {
@@ -731,11 +704,12 @@
     top.appendChild(nameEl);
 
     const totalClaimed = claimedQty(item);
-    const remaining = item.needed - totalClaimed;
-    const tag = document.createElement("span");
-    tag.className = "tag tag-warn";
-    tag.textContent = item.needed > 1 ? `noch ${remaining}/${item.needed}` : "offen";
-    top.appendChild(tag);
+    if (item.needed > 1) {
+      const qty = document.createElement("span");
+      qty.className = "qty-pill";
+      qty.textContent = `${totalClaimed}/${item.needed}`;
+      top.appendChild(qty);
+    }
 
     mainBtn.appendChild(top);
 
@@ -959,9 +933,8 @@
   }
 
   function renderViews() {
-    els.viewList.hidden = activeTab !== "list";
+    els.viewList.hidden = activeTab === "guests";
     els.viewGuests.hidden = activeTab !== "guests";
-    els.listSubfilters.hidden = activeTab !== "list";
     renderListView();
     renderGuestsView();
   }
@@ -1178,16 +1151,6 @@
           b.setAttribute("aria-selected", String(active));
         });
         renderViews();
-      });
-    });
-
-    document.querySelectorAll(".filter-pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeFilter = btn.dataset.filter || "all";
-        document.querySelectorAll(".filter-pill").forEach((b) => {
-          b.classList.toggle("is-active", b === btn);
-        });
-        renderListView();
       });
     });
   }
