@@ -257,8 +257,11 @@ func normalizeRoute(path string) string {
 		return "/api/admin/backups/{name}"
 	case strings.HasPrefix(path, "/api/admin/p/"):
 		return "/api/admin/p/{slug}"
-	case strings.HasPrefix(path, "/api/"):
+	case path == "/api/admin/overview" || path == "/api/admin/templates" || path == "/api/admin/parties" || path == "/api/admin/backups":
 		return path
+	case strings.HasPrefix(path, "/api/"):
+		// Never the raw path: arbitrary /api/<x> would add a metric series per request.
+		return "/api/other"
 	default:
 		return "/other"
 	}
@@ -286,7 +289,7 @@ func (s *Server) observabilityMiddleware(next http.Handler) http.Handler {
 		route := normalizeRoute(r.URL.Path)
 
 		// Skip long-lived SSE streams from duration sums, but still count the request.
-		if route != "/api/events" {
+		if route != "/api/p/{slug}/events" {
 			s.metrics.ObserveHTTP(r.Method, route, rec.status, dur)
 		}
 

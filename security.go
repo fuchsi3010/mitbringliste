@@ -244,6 +244,11 @@ func isLoopbackIP(ipStr string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// isLocalRequest: direct loopback connection, not forwarded by a local proxy.
+func isLocalRequest(r *http.Request) bool {
+	return isLoopbackIP(r.RemoteAddr) && r.Header.Get("X-Forwarded-For") == ""
+}
+
 // securityHeadersMiddleware applies strict OWASP security headers to every response.
 func (s *Server) securityHeadersMiddleware(next http.Handler) http.Handler {
 	const csp = "default-src 'self'; " +

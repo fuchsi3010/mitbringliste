@@ -362,7 +362,7 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	if !authorized && s.cfg.AdminPassword != "" && s.isAdmin(r) {
 		authorized = true
 	}
-	if !authorized && isLoopbackIP(r.RemoteAddr) && r.Header.Get("X-Forwarded-For") == "" {
+	if !authorized && isLocalRequest(r) {
 		authorized = true
 	}
 	if !authorized {
@@ -394,7 +394,7 @@ func (s *Server) isAuthorized(r *http.Request) bool {
 			return true
 		}
 	}
-	if hdr := r.Header.Get("X-Access-Code"); hdr != "" {
+	if hdr := r.Header.Get("X-Access-Code"); hdr != "" && isLocalRequest(r) {
 		if subtle.ConstantTimeCompare([]byte(hdr), []byte(s.cfg.AccessCode)) == 1 {
 			return true
 		}
@@ -411,7 +411,9 @@ func (s *Server) isAdmin(r *http.Request) bool {
 			return true
 		}
 	}
-	if hdr := r.Header.Get("X-Admin-Password"); hdr != "" {
+	// Header auth bypasses the auth rate limiter, so it is loopback-only
+	// (scripts on the host); remote clients go through /admin/auth.
+	if hdr := r.Header.Get("X-Admin-Password"); hdr != "" && isLocalRequest(r) {
 		if subtle.ConstantTimeCompare([]byte(hdr), []byte(s.cfg.AdminPassword)) == 1 {
 			return true
 		}
