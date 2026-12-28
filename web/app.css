@@ -267,6 +267,12 @@ body {
   color: #FFFFFF;
 }
 
+:root[data-theme="dark"] .btn-danger-solid {
+  background: #C94A3D;
+  border-color: #C94A3D;
+  color: #FFFFFF;
+}
+
 .btn-danger-solid:hover {
   opacity: 0.9;
 }
@@ -1024,19 +1030,11 @@ body {
 }
 
 select.input {
-  appearance: none;
-  -webkit-appearance: none;
-  padding: 0 36px 0 12px;
-  line-height: 37px;
+  height: auto;
+  min-height: 40px;
+  padding: 7px 12px;
+  line-height: 22px;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230D291C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 16px 16px;
-}
-
-:root[data-theme="dark"] select.input {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23DDE0DC' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 }
 
 .form-actions {
@@ -1330,8 +1328,9 @@ select.input {
 .reassign-select {
   width: 210px;
   max-width: 100%;
-  height: 36px;
-  line-height: 33px;
+  min-height: 36px;
+  padding: 6px 10px;
+  line-height: 20px;
   font-size: 14px;
 }
 

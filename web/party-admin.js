@@ -181,7 +181,7 @@
     selectEl.textContent = "";
     const unassignOpt = document.createElement("option");
     unassignOpt.value = "";
-    unassignOpt.textContent = "Nicht zugeteilt (offener Bedarf)";
+    unassignOpt.textContent = "Nicht zugeteilt";
     selectEl.appendChild(unassignOpt);
 
     for (const p of otherPeople) {
@@ -243,8 +243,8 @@
 
     els.removeTitle.textContent = `${person} entfernen`;
     els.removeDesc.textContent = entries.length === 1
-      ? `${person} hat noch 1 zugewiesenen Eintrag. Wähle aus, wer ihn übernimmt oder markiere ihn als nicht zugeteilt.`
-      : `${person} hat noch ${entries.length} zugewiesene Einträge. Wähle aus, wer sie übernimmt oder markiere sie als nicht zugeteilt.`;
+      ? `${person} hat noch 1 zugewiesenen Eintrag. Wähle aus, wer ihn übernimmt – oder „Nicht zugeteilt“, damit er wieder unter „Fehlt noch“ erscheint.`
+      : `${person} hat noch ${entries.length} zugewiesene Einträge. Wähle aus, wer sie übernimmt – oder „Nicht zugeteilt“, damit sie wieder unter „Fehlt noch“ erscheinen.`;
 
     els.removeBulkRow.hidden = entries.length < 2;
     populateTargetSelect(els.removeBulk, otherPeople);
