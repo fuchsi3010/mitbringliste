@@ -857,10 +857,21 @@
 
     const activeSet = peopleWithClaims();
     const contributed = people.filter((p) => activeSet.has(p.toLowerCase())).length;
+    const headRight = document.createElement("div");
+    headRight.className = "card-head-right";
+
     const meta = document.createElement("span");
     meta.className = "card-meta";
     meta.textContent = `${contributed} von ${people.length} eingetragen`;
-    head.appendChild(meta);
+    headRight.appendChild(meta);
+
+    const manageLink = document.createElement("a");
+    manageLink.className = "card-head-link";
+    manageLink.href = `/p/${encodeURIComponent(SLUG)}/admin#guests`;
+    manageLink.textContent = "Verwalten";
+    headRight.appendChild(manageLink);
+
+    head.appendChild(headRight);
     card.appendChild(head);
 
     const list = document.createElement("div");

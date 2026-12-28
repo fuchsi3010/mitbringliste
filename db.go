@@ -1138,3 +1138,183 @@ func (s *Store) DeleteClaim(partyID, claimID int64) error {
 
 	return tx.Commit()
 }
+
+var ErrInvalidReassignTarget = errors.New("cannot reassign claims to the removed person")
+
+type ClaimReassignment struct {
+	ClaimID int64  `json:"claim_id"`
+	Target  string `json:"target"` // empty = unassign ("nicht zugeteilt")
+}
+
+type RemovePersonResult struct {
+	Reassigned int `json:"reassigned"`
+	Unassigned int `json:"unassigned"`
+}
+
+// RemovePersonFromParty atomically removes a person from a party's guest list
+// and either reassigns each of their claims to another participant or unassigns
+// them (converting unassigned items into open basic needs so they remain visible).
+func (s *Store) RemovePersonFromParty(partyID int64, person, defaultTarget string, reassignments []ClaimReassignment) (RemovePersonResult, error) {
+	person = strings.TrimSpace(person)
+	defaultTarget = strings.TrimSpace(defaultTarget)
+	if person == "" {
+		return RemovePersonResult{}, errors.New("person is required")
+	}
+	if defaultTarget != "" && strings.EqualFold(defaultTarget, person) {
+		return RemovePersonResult{}, ErrInvalidReassignTarget
+	}
+
+	reassignByID := make(map[int64]string, len(reassignments))
+	for _, r := range reassignments {
+		t := strings.TrimSpace(r.Target)
+		if t != "" && strings.EqualFold(t, person) {
+			return RemovePersonResult{}, ErrInvalidReassignTarget
+		}
+		reassignByID[r.ClaimID] = t
+	}
+
+	tx, err := s.db.Begin()
+	if err != nil {
+		return RemovePersonResult{}, err
+	}
+	defer tx.Rollback()
+
+	var guestsJSON string
+	if err := tx.QueryRow(`SELECT guests_json FROM parties WHERE id = ?`, partyID).Scan(&guestsJSON); err != nil {
+		return RemovePersonResult{}, err
+	}
+	var currentGuests []string
+	_ = json.Unmarshal([]byte(guestsJSON), &currentGuests)
+
+	remainingGuests := make([]string, 0, len(currentGuests))
+	canonicalGuest := make(map[string]string, len(currentGuests))
+	for _, g := range currentGuests {
+		if strings.EqualFold(strings.TrimSpace(g), person) {
+			continue
+		}
+		remainingGuests = append(remainingGuests, g)
+		canonicalGuest[strings.ToLower(strings.TrimSpace(g))] = g
+	}
+
+	type personClaim struct {
+		id     int64
+		itemID int64
+		qty    int
+		note   string
+	}
+	rows, err := tx.Query(`
+		SELECT c.id, c.item_id, c.qty, c.note
+		FROM claims c
+		JOIN items i ON i.id = c.item_id
+		WHERE i.party_id = ? AND lower(trim(c.person)) = lower(?)
+		ORDER BY c.id ASC
+	`, partyID, person)
+	if err != nil {
+		return RemovePersonResult{}, err
+	}
+	var pClaims []personClaim
+	for rows.Next() {
+		var pc personClaim
+		if err := rows.Scan(&pc.id, &pc.itemID, &pc.qty, &pc.note); err != nil {
+			rows.Close()
+			return RemovePersonResult{}, err
+		}
+		pClaims = append(pClaims, pc)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return RemovePersonResult{}, err
+	}
+	rows.Close()
+
+	var res RemovePersonResult
+	unassignedQtyByItem := make(map[int64]int)
+
+	for _, pc := range pClaims {
+		target, ok := reassignByID[pc.id]
+		if !ok {
+			target = defaultTarget
+		}
+		if target == "" {
+			if _, err := tx.Exec(`DELETE FROM claims WHERE id = ?`, pc.id); err != nil {
+				return RemovePersonResult{}, err
+			}
+			unassignedQtyByItem[pc.itemID] += pc.qty
+			res.Unassigned++
+			continue
+		}
+
+		if canon, ok := canonicalGuest[strings.ToLower(target)]; ok {
+			target = canon
+		}
+
+		merged := false
+		if strings.TrimSpace(pc.note) == "" {
+			var existingID int64
+			var existingQty int
+			err := tx.QueryRow(`
+				SELECT id, qty FROM claims
+				WHERE item_id = ? AND lower(trim(person)) = lower(?) AND note = '' AND id != ?
+				LIMIT 1
+			`, pc.itemID, target, pc.id).Scan(&existingID, &existingQty)
+			if err == nil {
+				newQty := existingQty + pc.qty
+				if newQty > 99 {
+					newQty = 99
+				}
+				if _, err := tx.Exec(`UPDATE claims SET qty = ? WHERE id = ?`, newQty, existingID); err != nil {
+					return RemovePersonResult{}, err
+				}
+				if _, err := tx.Exec(`DELETE FROM claims WHERE id = ?`, pc.id); err != nil {
+					return RemovePersonResult{}, err
+				}
+				merged = true
+			} else if !errors.Is(err, sql.ErrNoRows) {
+				return RemovePersonResult{}, err
+			}
+		}
+		if !merged {
+			if _, err := tx.Exec(`UPDATE claims SET person = ? WHERE id = ?`, target, pc.id); err != nil {
+				return RemovePersonResult{}, err
+			}
+		}
+		res.Reassigned++
+	}
+
+	for itemID, removedQty := range unassignedQtyByItem {
+		var needed int
+		if err := tx.QueryRow(`SELECT needed FROM items WHERE id = ?`, itemID).Scan(&needed); err != nil {
+			return RemovePersonResult{}, err
+		}
+		var rem int
+		if err := tx.QueryRow(`SELECT COALESCE(SUM(qty), 0) FROM claims WHERE item_id = ?`, itemID).Scan(&rem); err != nil {
+			return RemovePersonResult{}, err
+		}
+		newNeeded := needed
+		if rem+removedQty > newNeeded {
+			newNeeded = rem + removedQty
+		}
+		if newNeeded < 1 {
+			newNeeded = 1
+		}
+		if newNeeded > 99 {
+			newNeeded = 99
+		}
+		if _, err := tx.Exec(`UPDATE items SET is_basic = 1, needed = ? WHERE id = ?`, newNeeded, itemID); err != nil {
+			return RemovePersonResult{}, err
+		}
+	}
+
+	nextGuestsJSON, err := json.Marshal(remainingGuests)
+	if err != nil {
+		return RemovePersonResult{}, err
+	}
+	if _, err := tx.Exec(`UPDATE parties SET guests_json = ? WHERE id = ?`, string(nextGuestsJSON), partyID); err != nil {
+		return RemovePersonResult{}, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return RemovePersonResult{}, err
+	}
+	return res, nil
+}

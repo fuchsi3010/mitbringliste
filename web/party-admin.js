@@ -14,6 +14,8 @@
     categories: [],
     unlisted: false,
   };
+  let items = [];
+  let removingPerson = "";
   let toastTimer = null;
 
   const $ = (id) => document.getElementById(id);
@@ -42,8 +44,21 @@
     catAddInput: $("cat-add-input"),
     catsList: $("cats-list"),
     deletePartyBtn: $("delete-party-btn"),
+    removeModal: $("remove-guest-modal"),
+    removeTitle: $("remove-guest-title"),
+    removeDesc: $("remove-guest-desc"),
+    removeBulkRow: $("remove-guest-bulk-row"),
+    removeBulk: $("remove-guest-bulk"),
+    removeClaimsList: $("remove-guest-claims"),
+    removeClose: $("remove-guest-close"),
+    removeCancel: $("remove-guest-cancel"),
+    removeConfirm: $("remove-guest-confirm"),
     toast: $("toast"),
   };
+
+  function samePerson(a, b) {
+    return a.trim().toLowerCase() === b.trim().toLowerCase() && a.trim() !== "";
+  }
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
@@ -97,6 +112,7 @@
       const data = await api(`${ADMIN_BASE}/state`);
       if (!data) return;
       party = data.party;
+      items = data.items || [];
       els.logoutForm.hidden = !data.has_admin_password;
       els.noPwNotice.hidden = Boolean(data.has_admin_password);
       renderAll();
@@ -126,6 +142,150 @@
     }
   }
 
+  function claimsForPerson(person) {
+    const out = [];
+    for (const item of items) {
+      for (const claim of item.claims || []) {
+        if (samePerson(claim.person, person)) {
+          out.push({ item, claim });
+        }
+      }
+    }
+    return out;
+  }
+
+  function allPeopleForAdmin() {
+    const out = [];
+    const seen = new Set();
+    for (const g of party.guests || []) {
+      const key = g.trim().toLowerCase();
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        out.push({ name: g, onGuestList: true });
+      }
+    }
+    for (const item of items) {
+      for (const c of item.claims || []) {
+        const name = (c.person || "").trim();
+        const key = name.toLowerCase();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          out.push({ name, onGuestList: false });
+        }
+      }
+    }
+    return out;
+  }
+
+  function populateTargetSelect(selectEl, otherPeople) {
+    selectEl.textContent = "";
+    const unassignOpt = document.createElement("option");
+    unassignOpt.value = "";
+    unassignOpt.textContent = "Nicht zugeteilt (offener Bedarf)";
+    selectEl.appendChild(unassignOpt);
+
+    for (const p of otherPeople) {
+      const opt = document.createElement("option");
+      opt.value = p.name;
+      opt.textContent = p.name;
+      selectEl.appendChild(opt);
+    }
+  }
+
+  function closeRemoveModal() {
+    removingPerson = "";
+    els.removeModal.hidden = true;
+  }
+
+  async function executeRemoveGuest(person, reassignments = []) {
+    try {
+      const data = await api(`${ADMIN_BASE}/guests/remove`, {
+        method: "POST",
+        body: JSON.stringify({
+          person,
+          default_target: "",
+          reassignments,
+        }),
+      });
+      if (data && data.party) party = data.party;
+      if (data && Array.isArray(data.items)) items = data.items;
+      closeRemoveModal();
+      renderAll();
+
+      const parts = [];
+      if (data && data.reassigned > 0) {
+        parts.push(`${data.reassigned} neu zugewiesen`);
+      }
+      if (data && data.unassigned > 0) {
+        parts.push(`${data.unassigned} offen`);
+      }
+      showToast(parts.length > 0 ? `${person} entfernt (${parts.join(", ")})` : `${person} entfernt`);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+
+  async function startRemoveGuest(person) {
+    const entries = claimsForPerson(person);
+    if (entries.length === 0) {
+      const ok = await window.mbConfirm({
+        title: `${person} entfernen?`,
+        message: `„${person}“ aus der Gästeliste entfernen?`,
+        confirmLabel: "Entfernen",
+      });
+      if (!ok) return;
+      await executeRemoveGuest(person, []);
+      return;
+    }
+
+    removingPerson = person;
+    const otherPeople = allPeopleForAdmin().filter((p) => !samePerson(p.name, person));
+
+    els.removeTitle.textContent = `${person} entfernen`;
+    els.removeDesc.textContent = entries.length === 1
+      ? `${person} hat noch 1 zugewiesenen Eintrag. Wähle aus, wer ihn übernimmt oder markiere ihn als nicht zugeteilt.`
+      : `${person} hat noch ${entries.length} zugewiesene Einträge. Wähle aus, wer sie übernimmt oder markiere sie als nicht zugeteilt.`;
+
+    els.removeBulkRow.hidden = entries.length < 2;
+    populateTargetSelect(els.removeBulk, otherPeople);
+    els.removeBulk.value = "";
+
+    els.removeClaimsList.textContent = "";
+    for (const { item, claim } of entries) {
+      const li = document.createElement("li");
+      li.className = "reassign-row";
+
+      const info = document.createElement("div");
+      info.className = "guest-admin-info";
+
+      const title = document.createElement("span");
+      title.className = "guest-admin-name";
+      title.textContent = claim.qty > 1 ? `${item.name} (${claim.qty}×)` : item.name;
+      info.appendChild(title);
+
+      const subParts = [item.category];
+      if (claim.note) subParts.push(claim.note);
+      const sub = document.createElement("span");
+      sub.className = "guest-admin-sub";
+      sub.textContent = subParts.join(" · ");
+      info.appendChild(sub);
+
+      li.appendChild(info);
+
+      const sel = document.createElement("select");
+      sel.className = "input reassign-select";
+      sel.dataset.claimId = String(claim.id);
+      sel.setAttribute("aria-label", `Neuer Teilnehmer für ${item.name}`);
+      populateTargetSelect(sel, otherPeople);
+      sel.value = "";
+      li.appendChild(sel);
+
+      els.removeClaimsList.appendChild(li);
+    }
+
+    els.removeModal.hidden = false;
+  }
+
   function renderEvent() {
     document.title = `Einstellungen · ${party.title || SLUG}`;
     els.pageHeading.textContent = party.title || "Party-Einstellungen";
@@ -136,38 +296,52 @@
   }
 
   function renderGuests() {
-    const guests = party.guests || [];
-    els.guestCount.textContent = `${guests.length} ${guests.length === 1 ? "Person" : "Personen"}`;
+    const people = allPeopleForAdmin();
+    els.guestCount.textContent = `${people.length} ${people.length === 1 ? "Person" : "Personen"}`;
     els.guestsList.textContent = "";
 
-    if (guests.length === 0) {
-      const empty = document.createElement("span");
-      empty.className = "card-meta";
-      empty.textContent = "Keine fixe Gästeliste – Gäste geben beim Öffnen ihren Namen frei ein.";
-      els.guestsList.appendChild(empty);
+    if (people.length === 0) {
+      const li = document.createElement("li");
+      li.className = "card-meta";
+      li.textContent = "Keine fixe Gästeliste – Gäste geben beim Öffnen ihren Namen frei ein.";
+      els.guestsList.appendChild(li);
       return;
     }
 
-    for (const guest of guests) {
-      const chip = document.createElement("span");
-      chip.className = "claim-chip";
+    for (const p of people) {
+      const entries = claimsForPerson(p.name);
+      const li = document.createElement("li");
+      li.className = "order-row";
 
-      const txt = document.createElement("span");
-      txt.textContent = guest;
-      chip.appendChild(txt);
+      const info = document.createElement("div");
+      info.className = "guest-admin-info";
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "guest-admin-name";
+      nameEl.textContent = p.onGuestList ? p.name : `${p.name} (eigener Eintrag)`;
+      info.appendChild(nameEl);
+
+      const sub = document.createElement("span");
+      sub.className = "guest-admin-sub";
+      if (entries.length === 0) {
+        sub.textContent = "Noch nichts zugewiesen";
+      } else {
+        const names = entries.map((e) => (e.claim.qty > 1 ? `${e.item.name} (${e.claim.qty}×)` : e.item.name));
+        sub.textContent = `Zugewiesen: ${names.join(", ")}`;
+      }
+      info.appendChild(sub);
+
+      li.appendChild(info);
 
       const rm = document.createElement("button");
       rm.type = "button";
-      rm.className = "claim-remove";
-      rm.title = `${guest} entfernen`;
-      rm.setAttribute("aria-label", `${guest} entfernen`);
-      rm.textContent = "×";
-      rm.addEventListener("click", () => {
-        const nextGuests = guests.filter((g) => g !== guest);
-        saveParty({ ...party, guests: nextGuests }, `${guest} entfernt`);
-      });
-      chip.appendChild(rm);
-      els.guestsList.appendChild(chip);
+      rm.className = "btn btn-ghost btn-sm";
+      rm.title = `${p.name} entfernen`;
+      rm.textContent = "Entfernen";
+      rm.addEventListener("click", () => startRemoveGuest(p.name));
+      li.appendChild(rm);
+
+      els.guestsList.appendChild(li);
     }
   }
 
@@ -276,6 +450,41 @@
       }
       els.guestAddInput.value = "";
       saveParty({ ...party, guests: next }, "Gästeliste aktualisiert");
+    });
+
+    els.removeBulk.addEventListener("change", () => {
+      const val = els.removeBulk.value;
+      for (const sel of els.removeClaimsList.querySelectorAll("select.reassign-select")) {
+        sel.value = val;
+      }
+    });
+
+    els.removeClose.addEventListener("click", closeRemoveModal);
+    els.removeCancel.addEventListener("click", closeRemoveModal);
+    els.removeModal.addEventListener("click", (e) => {
+      if (e.target === els.removeModal) closeRemoveModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !els.removeModal.hidden) {
+        closeRemoveModal();
+      }
+    });
+
+    els.removeConfirm.addEventListener("click", async () => {
+      if (!removingPerson) return;
+      const reassignments = [];
+      for (const sel of els.removeClaimsList.querySelectorAll("select.reassign-select")) {
+        const claimID = Number(sel.dataset.claimId);
+        if (Number.isFinite(claimID) && claimID > 0) {
+          reassignments.push({ claim_id: claimID, target: sel.value });
+        }
+      }
+      els.removeConfirm.disabled = true;
+      try {
+        await executeRemoveGuest(removingPerson, reassignments);
+      } finally {
+        els.removeConfirm.disabled = false;
+      }
     });
 
     els.catAddForm.addEventListener("submit", (e) => {

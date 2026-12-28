@@ -262,6 +262,7 @@ func main() {
 	mux.HandleFunc("POST /api/admin/parties", srv.requireAdmin(srv.handleCreateParty))
 	mux.HandleFunc("GET /api/admin/p/{slug}/state", srv.requireAdmin(srv.handleAdminPartyState))
 	mux.HandleFunc("PUT /api/admin/p/{slug}/settings", srv.requireAdmin(srv.handleAdminPutPartySettings))
+	mux.HandleFunc("POST /api/admin/p/{slug}/guests/remove", srv.requireAdmin(srv.handleAdminRemoveGuest))
 	mux.HandleFunc("DELETE /api/admin/p/{slug}", srv.requireAdmin(srv.handleAdminDeleteParty))
 	mux.HandleFunc("POST /api/admin/p/{slug}/items", srv.requireAdmin(srv.handleCreateItem))
 	mux.HandleFunc("PATCH /api/admin/p/{slug}/items/{id}", srv.requireAdmin(srv.handlePatchItem))
@@ -1247,6 +1248,69 @@ func (s *Server) handleAdminPutPartySettings(w http.ResponseWriter, r *http.Requ
 	)
 	s.hub.Broadcast(party.Slug)
 	writeJSON(w, http.StatusOK, updated)
+}
+
+func (s *Server) handleAdminRemoveGuest(w http.ResponseWriter, r *http.Request) {
+	party, ok := s.resolvePartyOr404(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Person        string              `json:"person"`
+		DefaultTarget string              `json:"default_target"`
+		Reassignments []ClaimReassignment `json:"reassignments"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "Ungültige Anfrage")
+		return
+	}
+	req.Person = trimLimit(req.Person, 60)
+	req.DefaultTarget = trimLimit(req.DefaultTarget, 60)
+	if req.Person == "" {
+		writeError(w, http.StatusBadRequest, "Person darf nicht leer sein")
+		return
+	}
+	for i := range req.Reassignments {
+		req.Reassignments[i].Target = trimLimit(req.Reassignments[i].Target, 60)
+	}
+
+	res, err := s.store.RemovePersonFromParty(party.ID, req.Person, req.DefaultTarget, req.Reassignments)
+	if err != nil {
+		if errors.Is(err, ErrInvalidReassignTarget) {
+			writeError(w, http.StatusBadRequest, "Einträge können nicht der entfernten Person zugewiesen werden")
+			return
+		}
+		s.logger.Error("admin_remove_guest_failed", "slug", party.Slug, "error", err)
+		writeError(w, http.StatusInternalServerError, "Konnte Person nicht entfernen")
+		return
+	}
+
+	updatedParty, err := s.store.GetPartyBySlug(party.Slug)
+	if err != nil {
+		s.logger.Error("admin_reload_party_failed", "slug", party.Slug, "error", err)
+		writeError(w, http.StatusInternalServerError, "Konnte Party nicht neu laden")
+		return
+	}
+	items, err := s.store.ListItemsForParty(updatedParty.ID)
+	if err != nil {
+		s.logger.Error("admin_reload_items_failed", "slug", party.Slug, "error", err)
+		writeError(w, http.StatusInternalServerError, "Konnte Einträge nicht neu laden")
+		return
+	}
+
+	s.logger.Info("admin_guest_removed",
+		"slug", party.Slug,
+		"reassigned_claims", res.Reassigned,
+		"unassigned_claims", res.Unassigned,
+		"remote_ip", s.proxies.ClientIP(r),
+	)
+	s.hub.Broadcast(party.Slug)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"party":      updatedParty,
+		"items":      items,
+		"reassigned": res.Reassigned,
+		"unassigned": res.Unassigned,
+	})
 }
 
 func (s *Server) handleAdminDeleteParty(w http.ResponseWriter, r *http.Request) {

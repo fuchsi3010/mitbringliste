@@ -235,7 +235,7 @@ func normalizeRoute(path string) string {
 		return path
 	case path == "/auth" || path == "/admin/auth" || path == "/admin/logout":
 		return path
-	case strings.HasPrefix(path, "/assets/") || path == "/app.css" || path == "/dialog.js" || path == "/app.js" || path == "/new.js" || path == "/admin.js" || path == "/party-admin.js" || path == "/favicon.svg":
+	case strings.HasPrefix(path, "/assets/") || path == "/app.css" || path == "/theme.js" || path == "/dialog.js" || path == "/app.js" || path == "/new.js" || path == "/admin.js" || path == "/party-admin.js" || path == "/favicon.svg":
 		return "/static"
 	case strings.HasPrefix(path, "/p/") && strings.HasSuffix(path, "/admin"):
 		return "/p/{slug}/admin"

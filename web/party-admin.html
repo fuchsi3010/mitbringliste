@@ -70,7 +70,7 @@
         </form>
       </article>
 
-      <article class="card card-pad stack">
+      <article id="guests" class="card card-pad stack">
         <div class="card-title-row">
           <h2 class="card-title">Gästeliste</h2>
           <span id="guest-count" class="card-meta">0 Personen</span>
@@ -80,7 +80,7 @@
           <input id="guest-add-input" class="input" type="text" maxlength="200" placeholder="z. B. Lukas, Mia, Tom">
           <button class="btn btn-secondary" type="submit">Hinzufügen</button>
         </form>
-        <div id="guests-list" class="pill-list"></div>
+        <ul id="guests-list" class="order-list"></ul>
       </article>
 
       <article class="card card-pad stack">
@@ -120,6 +120,28 @@
       </div>
     </div>
   </footer>
+
+  <div id="remove-guest-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="remove-guest-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Person entfernen</span>
+          <h2 id="remove-guest-title" class="modal-title">Person entfernen</h2>
+        </div>
+        <button id="remove-guest-close" class="icon-btn" type="button" aria-label="Schließen">×</button>
+      </div>
+      <p id="remove-guest-desc" class="modal-desc"></p>
+      <div id="remove-guest-bulk-row" class="field">
+        <label for="remove-guest-bulk">Alle Einträge zuweisen an</label>
+        <select id="remove-guest-bulk" class="input"></select>
+      </div>
+      <ul id="remove-guest-claims" class="order-list"></ul>
+      <div class="form-actions">
+        <button id="remove-guest-cancel" class="btn btn-ghost" type="button">Abbrechen</button>
+        <button id="remove-guest-confirm" class="btn btn-danger-solid" type="button">Person entfernen</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
