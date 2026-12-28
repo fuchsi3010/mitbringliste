@@ -11,7 +11,7 @@ services:
       TZ: Europe/Vienna
       EVENT_TITLE: "Silvester 2026"
       EVENT_SUBTITLE: "Fondue, Raclette & Mitbringliste"
-      GUESTS: "Alex,Lisa,Max,Anna"
+      GUESTS: "Alex,Sam,Kim,Robin"
       CATEGORIES: "Geräte & Basics,Raclette,Fondue,Beilagen & Saucen,Getränke,Nachtisch"
       SEED_ITEMS: >-
         Geräte & Basics|Raclette-Grill|2|mit Pfännchen;

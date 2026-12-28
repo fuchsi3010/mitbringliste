@@ -1,6 +1,20 @@
-# Mitbringliste
+# <img src="web/assets/app-icon.svg" alt="" width="28" height="28" align="absmiddle"> Mitbringliste
 
 Minimal self-hosted potluck and party checklist built with Go, embedded static assets, and pure-Go SQLite (`modernc.org/sqlite`).
+
+> **AI-assisted development notice:** This project was built collaboratively with **Gemini Neon** (Google Antigravity).
+
+## Screenshots
+
+### Desktop (Light & Dark)
+
+| Light (Stone) | Dark (Forest) |
+| --- | --- |
+| ![Desktop Light](docs/screenshots/desktop-light.png) | ![Desktop Dark](docs/screenshots/desktop-dark.png) |
+
+### Mobile
+
+<img src="docs/screenshots/mobile-light.png" alt="Mobile View" width="320">
 
 ## Features
 
@@ -91,3 +105,12 @@ docker compose up -d --build
 | `BACKUP_DIR` | `<dir(DB_PATH)>/backups` | Directory for SQLite hot backups |
 | `BACKUP_INTERVAL` | `6h` | Automatic backup schedule (`0` to disable) |
 | `BACKUP_RETENTION` | `14` | Maximum number of backup files kept |
+
+## Contributors
+
+- **Daniel Fuchs** ([@fuchsi3010](https://github.com/fuchsi3010)) — concept, design direction, and review
+- **Gemini Neon** (Google Antigravity) — AI co-author & implementation
+
+## License
+
+[MIT](LICENSE)
