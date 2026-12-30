@@ -100,9 +100,10 @@
           <input id="item-name" class="input" type="text" maxlength="120" required placeholder="z. B. Raclette-Käse (500 g), Baguette, Sekt …">
         </div>
 
-        <div class="field">
-          <label for="item-category">Kategorie</label>
-          <select id="item-category" class="input"></select>
+        <div class="field is-full">
+          <label id="item-category-label">Kategorie</label>
+          <input id="item-category" type="hidden">
+          <div id="item-category-btns" class="cat-btns" role="group" aria-labelledby="item-category-label"></div>
         </div>
 
         <div class="field" id="field-for">
@@ -174,6 +175,11 @@
       </div>
 
       <div id="detail-meta" class="detail-meta"></div>
+
+      <div class="detail-section">
+        <span id="detail-cat-label" class="eyebrow">Kategorie</span>
+        <div id="detail-cat-btns" class="cat-btns" role="group" aria-labelledby="detail-cat-label"></div>
+      </div>
 
       <form id="detail-note-form" class="detail-section detail-note-form">
         <label for="detail-note-input" class="eyebrow">Kommentar / Wünsche / Details</label>

@@ -47,6 +47,8 @@
     addForm: $("add-form"),
     itemName: $("item-name"),
     itemCategory: $("item-category"),
+    itemCategoryBtns: $("item-category-btns"),
+    detailCatBtns: $("detail-cat-btns"),
     fieldFor: $("field-for"),
     itemFor: $("item-for"),
     fieldForCustom: $("field-for-custom"),
@@ -310,16 +312,68 @@
     els.partyNotice.hidden = !notice;
     els.partyNoticeBody.textContent = notice;
 
-    const prev = els.itemCategory.value;
-    els.itemCategory.textContent = "";
-    for (const cat of state.categories) {
-      const opt = document.createElement("option");
-      opt.value = cat;
-      opt.textContent = cat;
-      els.itemCategory.appendChild(opt);
+    renderAddCategories();
+  }
+
+  // ponytail: keyword → emoji; unknown categories get the box.
+  const CAT_ICONS = [
+    [/essen|speise|raclette|fondue|haupt/i, "🍽️"],
+    [/getränk|trink|drink/i, "🥤"],
+    [/nachtisch|dessert|süß/i, "🍰"],
+    [/beilage|sauce|salat/i, "🥗"],
+    [/gerät|basic|geschirr/i, "🔌"],
+    [/spiel/i, "🎲"],
+  ];
+  function catIcon(cat) {
+    const hit = CAT_ICONS.find(([re]) => re.test(cat));
+    return hit ? hit[1] : "📦";
+  }
+
+  // Most-used categories first; ties keep the party's configured order (stable sort).
+  function categoriesByUse() {
+    const counts = new Map();
+    for (const it of state.items) counts.set(it.category, (counts.get(it.category) || 0) + 1);
+    return [...state.categories].sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+  }
+
+  function renderCatButtons(container, selected, onPick) {
+    container.textContent = "";
+    for (const cat of categoriesByUse()) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cat-btn";
+      b.setAttribute("aria-pressed", String(cat === selected));
+      const icon = document.createElement("span");
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = catIcon(cat);
+      b.append(icon, cat);
+      b.addEventListener("click", () => onPick(cat));
+      container.appendChild(b);
     }
-    if (prev && state.categories.includes(prev)) {
-      els.itemCategory.value = prev;
+  }
+
+  function renderAddCategories() {
+    if (!state.categories.includes(els.itemCategory.value)) {
+      els.itemCategory.value = categoriesByUse()[0] || "";
+    }
+    renderCatButtons(els.itemCategoryBtns, els.itemCategory.value, (cat) => {
+      els.itemCategory.value = cat;
+      renderAddCategories();
+    });
+  }
+
+  async function changeItemCategory(itemID, cat) {
+    const item = state.items.find((i) => i.id === itemID);
+    if (!item || item.category === cat) return;
+    try {
+      // PATCH with a name updates name/category/note/needed together, so send the current values.
+      await api(`${API_BASE}/items/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: item.name, category: cat, note: item.note || "", needed: item.needed }),
+      });
+      await refreshState();
+    } catch (err) {
+      showToast(err.message, true);
     }
   }
 
@@ -380,6 +434,7 @@
     }
 
     els.detailCategory.textContent = item.category;
+    renderCatButtons(els.detailCatBtns, item.category, (cat) => changeItemCategory(item.id, cat));
     els.detailTitle.textContent = item.name;
 
     els.detailMeta.textContent = "";
@@ -572,7 +627,10 @@
   function renderListView() {
     els.viewList.textContent = "";
 
-    const openItems = state.items.filter((it) => isItemOpen(it));
+    const catRank = new Map(categoriesByUse().map((c, i) => [c, i]));
+    const openItems = state.items
+      .filter((it) => isItemOpen(it))
+      .sort((a, b) => (catRank.get(a.category) ?? 999) - (catRank.get(b.category) ?? 999));
     const coveredItems = state.items.filter((it) => !isItemOpen(it));
 
     // "Mine" tab shows only items claimed by currentPerson.
@@ -653,7 +711,7 @@
 
   function renderCoveredList(list) {
     const groups = new Map();
-    for (const cat of state.categories) {
+    for (const cat of categoriesByUse()) {
       groups.set(cat, []);
     }
     for (const item of list) {
@@ -671,7 +729,7 @@
 
       const sub = document.createElement("div");
       sub.className = "cat-subhead";
-      sub.textContent = cat;
+      sub.textContent = `${catIcon(cat)} ${cat}`;
       card.appendChild(sub);
 
       const ul = document.createElement("ul");

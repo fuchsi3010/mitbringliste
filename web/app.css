@@ -214,6 +214,7 @@ body {
 .tab-btn:focus-visible,
 .filter-pill:focus-visible,
 .icon-btn:focus-visible,
+.cat-btn:focus-visible,
 .topbar-btn:focus-visible,
 .modal-guest-btn:focus-visible {
   outline: 2.5px solid var(--accent);
@@ -994,6 +995,40 @@ body {
   flex-direction: column;
   gap: 5px;
   min-width: 0;
+}
+
+/* Category picker buttons (add + detail dialogs) */
+.cat-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cat-btn {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--heading);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cat-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.cat-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .field.is-full {
