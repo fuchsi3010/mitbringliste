@@ -317,7 +317,7 @@
 
   // ponytail: keyword → emoji; unknown categories get the box.
   const CAT_ICONS = [
-    [/essen|speise|raclette|fondue|haupt/i, "🍽️"],
+    [/essen|speise|raclette|fondue|haupt/i, "🍲"],
     [/getränk|trink|drink/i, "🥤"],
     [/nachtisch|dessert|süß/i, "🍰"],
     [/beilage|sauce|salat/i, "🥗"],
