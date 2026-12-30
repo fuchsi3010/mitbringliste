@@ -315,18 +315,32 @@
     renderAddCategories();
   }
 
-  // ponytail: keyword → emoji; unknown categories get the box.
+  // ponytail: keyword → monochrome stroke icon (Lucide-style, 24px grid, matches the topbar icons);
+  // unknown categories get the box. Static markup only, never user input.
+  const ICON_BOX =
+    '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/>';
   const CAT_ICONS = [
-    [/essen|speise|raclette|fondue|haupt/i, "🍲"],
-    [/getränk|trink|drink/i, "🥤"],
-    [/nachtisch|dessert|süß/i, "🍰"],
-    [/beilage|sauce|salat/i, "🥗"],
-    [/gerät|basic|geschirr/i, "🔌"],
-    [/spiel/i, "🎲"],
+    [/essen|speise|raclette|fondue|haupt/i,
+      '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>'],
+    [/getränk|trink|drink/i,
+      '<path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/>'],
+    [/nachtisch|dessert|süß/i,
+      '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/>'],
+    [/beilage|sauce|salat/i,
+      '<path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 21h10"/><path d="M12 12c0-3 2-5 5-6-1 3-3 5-5 6Z"/>'],
+    [/gerät|basic|geschirr/i,
+      '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>'],
+    [/spiel/i,
+      '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M16 8h.01"/><path d="M8 8h.01"/><path d="M8 16h.01"/><path d="M16 16h.01"/><path d="M12 12h.01"/>'],
   ];
-  function catIcon(cat) {
+  function catIconEl(cat) {
     const hit = CAT_ICONS.find(([re]) => re.test(cat));
-    return hit ? hit[1] : "📦";
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("cat-icon");
+    svg.innerHTML = hit ? hit[1] : ICON_BOX;
+    return svg;
   }
 
   // Most-used categories first; ties keep the party's configured order (stable sort).
@@ -343,10 +357,7 @@
       b.type = "button";
       b.className = "cat-btn";
       b.setAttribute("aria-pressed", String(cat === selected));
-      const icon = document.createElement("span");
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = catIcon(cat);
-      b.append(icon, cat);
+      b.append(catIconEl(cat), cat);
       b.addEventListener("click", () => onPick(cat));
       container.appendChild(b);
     }
@@ -729,7 +740,7 @@
 
       const sub = document.createElement("div");
       sub.className = "cat-subhead";
-      sub.textContent = `${catIcon(cat)} ${cat}`;
+      sub.append(catIconEl(cat), cat);
       card.appendChild(sub);
 
       const ul = document.createElement("ul");

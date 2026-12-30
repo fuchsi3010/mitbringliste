@@ -584,6 +584,26 @@ body {
   color: var(--heading);
   background: rgba(13, 41, 28, 0.04);
   border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Monochrome category icons: stroke follows the text color (also on the pressed accent button) */
+.cat-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cat-subhead .cat-icon {
+  width: 14px;
+  height: 14px;
 }
 
 :root[data-theme="dark"] .cat-subhead {
